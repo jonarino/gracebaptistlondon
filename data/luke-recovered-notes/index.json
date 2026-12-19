@@ -1,0 +1,29 @@
+{
+  "sermons": [
+    {
+      "date": "2022-01-16",
+      "file": "2022-01-16-born-under-the-law.txt",
+      "passage": "Luke 2:21-24"
+    },
+    {
+      "date": "2022-05-22",
+      "file": "2022-05-22-temptation-of-jesus.txt",
+      "passage": "Luke 4:1-13"
+    },
+    {
+      "date": "2024-05-05",
+      "file": "2024-05-05-heres-your-sign.txt",
+      "passage": "Luke 11:29-32"
+    },
+    {
+      "date": "2024-11-24",
+      "file": "2024-11-24-so-you-want-to-be-a-christian-part-4.txt",
+      "passage": "Luke 14:25-35"
+    },
+    {
+      "date": "2026-11-15",
+      "file": "2026-11-15-final-words-part-2.txt",
+      "passage": "Luke 24:46-49"
+    }
+  ]
+}
