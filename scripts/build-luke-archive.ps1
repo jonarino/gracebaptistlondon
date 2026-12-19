@@ -83,6 +83,7 @@ function Get-SeriesBar([string]$CurrentChapter) {
     <div class="luke-series-bar">
       <div class="luke-series-bar__inner">
         <a href="/luke/">Luke Hub</a>
+        <a href="/luke/analytics/">Analytics</a>
         <button class="luke-drawer-toggle" type="button" data-luke-drawer>Chapters</button>
         <nav class="luke-chapter-nav">
           <label>
@@ -136,10 +137,11 @@ function Get-RefTaggerHtml {
 '@
 }
 
-function Get-PageShell([string]$Title, [string]$Body, [string]$Chapter, [switch]$RefTagger) {
+function Get-PageShell([string]$Title, [string]$Body, [string]$Chapter, [switch]$RefTagger, [switch]$Dashboard) {
   $header = Get-HeaderHtml
   $bar = Get-SeriesBar $Chapter
   $refTaggerHtml = if ($RefTagger) { Get-RefTaggerHtml } else { "" }
+  $chartHtml = if ($Dashboard) { '    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>' } else { "" }
   return @"
 <!doctype html>
 <html lang="en">
@@ -150,6 +152,7 @@ function Get-PageShell([string]$Title, [string]$Body, [string]$Chapter, [switch]
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="stylesheet" href="/css/main.css" />
     <link rel="stylesheet" href="/css/luke.css" />
+$chartHtml
   </head>
   <body class="luke-body">
 $header
@@ -162,6 +165,7 @@ $Body
     </footer>
     <script src="/js/main.js"></script>
     <script src="/js/luke.js"></script>
+    <script src="/js/luke-analytics.js"></script>
 $refTaggerHtml
   </body>
 </html>
@@ -938,6 +942,26 @@ if (Test-Path $reusedIndexPath) {
   }
 }
 
+$passageOverridePath = Join-Path $root "data\luke-passage-overrides.json"
+if (Test-Path $passageOverridePath) {
+  $passageOverrides = [System.IO.File]::ReadAllText($passageOverridePath, $utf8) | ConvertFrom-Json
+  foreach ($override in @($passageOverrides.sermons)) {
+    $match = $sermons | Where-Object { $_.date -eq $override.date } | Select-Object -First 1
+    if (-not $match) { continue }
+    if ($override.passage) {
+      $match.passage = Format-LukePassage ([string]$override.passage)
+      $match.chapter = Get-Chapter $match.passage $match.searchText
+    }
+    if ($override.replaceLeadPassage -and $override.passage) {
+      $from = [string]$override.replaceLeadPassage
+      $to = [string]$override.passage
+      if ($match.notesHtml) { $match.notesHtml = $match.notesHtml.Replace($from, $to) }
+      if ($match.searchText) { $match.searchText = $match.searchText.Replace($from, $to) }
+      if ($match.outlineHtml) { $match.outlineHtml = $match.outlineHtml.Replace($from, $to) }
+    }
+  }
+}
+
 $sermons = @($sermons | Sort-Object date, title)
 # fill missing chapters from neighbors
 for ($i = 0; $i -lt $sermons.Count; $i++) {
@@ -1011,29 +1035,42 @@ function Sermon-ListHtml($items) {
 }
 
 # hub
-$chapterCards = foreach ($ch in 1..24) {
-  $count = @($sermons | Where-Object { $_.chapter -eq $ch }).Count
-  $n = "{0:d2}" -f $ch
-  $label = if ($count -eq 1) { "1 sermon" } else { "$count sermons" }
-  "<a class=""luke-chapter-card"" href=""/luke/chapter-$n/""><strong>Luke $ch</strong><span>$label</span></a>"
-}
 $hubBody = @"
       <section class="luke-hero">
         <p class="luke-kicker">Study archive</p>
         <h1>The Gospel of Luke</h1>
-        <p class="luke-lead">Sermon notes and weekly videos from Grace Baptist Church’s study of Luke, September 26, 2021 through November 29, 2026. Use a chapter to return to a passage, or search by title, date, reference, or wording from the notes.</p>
+        <p class="luke-lead">Sermon notes and weekly videos from Grace Baptist Church’s study of Luke, September 26, 2021 through November 29, 2026.</p>
       </section>
       <div data-luke-results hidden class="luke-search-results"></div>
-      <div data-luke-catalog>
-        <h2>Chapters</h2>
-        <div class="luke-chapter-grid">
-          $($chapterCards -join "`n")
-        </div>
+      <div data-luke-browse>
+        <section class="luke-heatmap-panel">
+          <div class="luke-heatmap-panel__head">
+            <div>
+              <h2>Sermons by Chapter</h2>
+              <p class="luke-lead">Each block is one sermon. Select a block to open that message.</p>
+            </div>
+            <a class="luke-analytics-link" href="/luke/analytics/">View series analytics</a>
+          </div>
+          <div data-luke-heatmap></div>
+        </section>
         <h2>All sermons</h2>
         $(Sermon-ListHtml $sermons)
       </div>
 "@
 Write-Utf8 (Join-Path $lukeRoot "index.html") (Get-PageShell "Luke Series" $hubBody "")
+
+$analyticsBody = @"
+      <section class="luke-hero">
+        <p class="luke-kicker"><a href="/luke/">Luke Series</a></p>
+        <h1>Luke Series Analytics</h1>
+        <p class="luke-lead">A public look at the 214-message study of Luke: where the sermons lingered, which Scriptures and writers appear in the notes, and a few lighter patterns from the outlines.</p>
+      </section>
+      <div data-luke-results hidden class="luke-search-results"></div>
+      <div data-luke-analytics>
+        <p class="luke-analytics-status">Loading analytics…</p>
+      </div>
+"@
+Write-Utf8 (Join-Path $lukeRoot "analytics\index.html") (Get-PageShell "Luke Analytics" $analyticsBody "" -Dashboard)
 
 # chapters
 foreach ($ch in 1..24) {
@@ -1113,3 +1150,5 @@ foreach ($entry in $parsed) {
 }
 Write-Utf8 (Join-Path $root "data\luke-build\build-report.txt") ($report -join "`n")
 $report | ForEach-Object { Write-Output $_ }
+
+& (Join-Path $PSScriptRoot "build-luke-analytics.ps1")

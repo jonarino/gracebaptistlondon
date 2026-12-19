@@ -7,6 +7,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="stylesheet" href="/css/main.css" />
     <link rel="stylesheet" href="/css/luke.css" />
+
   </head>
   <body class="luke-body">
     <header class="main-header">
@@ -45,6 +46,7 @@
     <div class="luke-series-bar">
       <div class="luke-series-bar__inner">
         <a href="/luke/">Luke Hub</a>
+        <a href="/luke/analytics/">Analytics</a>
         <button class="luke-drawer-toggle" type="button" data-luke-drawer>Chapters</button>
         <nav class="luke-chapter-nav">
           <label>
@@ -64,37 +66,20 @@
       <section class="luke-hero">
         <p class="luke-kicker">Study archive</p>
         <h1>The Gospel of Luke</h1>
-        <p class="luke-lead">Sermon notes and weekly videos from Grace Baptist Church’s study of Luke, September 26, 2021 through November 29, 2026. Use a chapter to return to a passage, or search by title, date, reference, or wording from the notes.</p>
+        <p class="luke-lead">Sermon notes and weekly videos from Grace Baptist Church’s study of Luke, September 26, 2021 through November 29, 2026.</p>
       </section>
       <div data-luke-results hidden class="luke-search-results"></div>
-      <div data-luke-catalog>
-        <h2>Chapters</h2>
-        <div class="luke-chapter-grid">
-          <a class="luke-chapter-card" href="/luke/chapter-01/"><strong>Luke 1</strong><span>12 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-02/"><strong>Luke 2</strong><span>6 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-03/"><strong>Luke 3</strong><span>7 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-04/"><strong>Luke 4</strong><span>16 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-05/"><strong>Luke 5</strong><span>8 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-06/"><strong>Luke 6</strong><span>11 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-07/"><strong>Luke 7</strong><span>7 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-08/"><strong>Luke 8</strong><span>10 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-09/"><strong>Luke 9</strong><span>19 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-10/"><strong>Luke 10</strong><span>8 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-11/"><strong>Luke 11</strong><span>10 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-12/"><strong>Luke 12</strong><span>9 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-13/"><strong>Luke 13</strong><span>5 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-14/"><strong>Luke 14</strong><span>9 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-15/"><strong>Luke 15</strong><span>5 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-16/"><strong>Luke 16</strong><span>7 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-17/"><strong>Luke 17</strong><span>6 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-18/"><strong>Luke 18</strong><span>8 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-19/"><strong>Luke 19</strong><span>8 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-20/"><strong>Luke 20</strong><span>6 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-21/"><strong>Luke 21</strong><span>7 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-22/"><strong>Luke 22</strong><span>9 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-23/"><strong>Luke 23</strong><span>9 sermons</span></a>
-<a class="luke-chapter-card" href="/luke/chapter-24/"><strong>Luke 24</strong><span>12 sermons</span></a>
-        </div>
+      <div data-luke-browse>
+        <section class="luke-heatmap-panel">
+          <div class="luke-heatmap-panel__head">
+            <div>
+              <h2>Sermons by Chapter</h2>
+              <p class="luke-lead">Each block is one sermon. Select a block to open that message.</p>
+            </div>
+            <a class="luke-analytics-link" href="/luke/analytics/">View series analytics</a>
+          </div>
+          <div data-luke-heatmap></div>
+        </section>
         <h2>All sermons</h2>
         <ul class="luke-list">      <li>
         <a href="/luke/sermons/2021-09-26-first-impressions/">
@@ -569,7 +554,7 @@
         <a href="/luke/sermons/2023-04-02-the-response-to-revelation/">
           <span class="luke-list__date">April 2, 2023</span>
           <span class="luke-list__title">The Response to Revelation</span>
-          <span class="luke-meta">Luke 4:4-21</span>
+          <span class="luke-meta">Luke 8:4-15</span>
         </a>
       </li>
       <li>
@@ -1601,6 +1586,7 @@
     </footer>
     <script src="/js/main.js"></script>
     <script src="/js/luke.js"></script>
+    <script src="/js/luke-analytics.js"></script>
 
   </body>
 </html>

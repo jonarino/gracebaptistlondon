@@ -83,8 +83,15 @@
               })
             : [];
           renderResults(found, query);
-          const catalog = document.querySelector("[data-luke-catalog]");
-          if (catalog) catalog.hidden = Boolean(query);
+          const browse = document.querySelector("[data-luke-browse]");
+          if (browse) browse.hidden = Boolean(query);
+          if (query) {
+            const tip = document.getElementById("luke-heat-tip");
+            if (tip) {
+              tip.classList.remove("is-visible");
+              tip.innerHTML = "";
+            }
+          }
         }
 
         const params = new URLSearchParams(window.location.search);
