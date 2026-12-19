@@ -64,7 +64,6 @@ function Get-HeaderHtml {
             <ul class="navbar__links">
               <li><a href="/services-events">Service Times</a></li>
               <li><a href="/current-series">Current Series</a></li>
-              <li><a href="/luke/">Luke Series</a></li>
             </ul>
           </div>
         </div>
