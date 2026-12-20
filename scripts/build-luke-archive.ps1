@@ -79,11 +79,13 @@ function Get-SeriesBar([string]$CurrentChapter) {
     $sel = if ($CurrentChapter -eq $n) { " selected" } else { "" }
     $options += "<option value=""/luke/chapter-$n/""$sel>Luke $_</option>"
   }
+  $hubCurrent = if (-not $CurrentChapter) { ' aria-current="page"' } else { "" }
+  $analyticsCurrent = if ($CurrentChapter -eq "analytics") { ' aria-current="page"' } else { "" }
   return @"
     <div class="luke-series-bar">
       <div class="luke-series-bar__inner">
-        <a href="/luke/">Luke Hub</a>
-        <a href="/luke/analytics/">Analytics</a>
+        <a href="/luke/"$hubCurrent>Luke Hub</a>
+        <a href="/luke/analytics/"$analyticsCurrent>Analytics</a>
         <button class="luke-drawer-toggle" type="button" data-luke-drawer>Chapters</button>
         <nav class="luke-chapter-nav">
           <label>
@@ -141,7 +143,7 @@ function Get-PageShell([string]$Title, [string]$Body, [string]$Chapter, [switch]
   $header = Get-HeaderHtml
   $bar = Get-SeriesBar $Chapter
   $refTaggerHtml = if ($RefTagger) { Get-RefTaggerHtml } else { "" }
-  $chartHtml = if ($Dashboard) { '    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>' } else { "" }
+  $chartHtml = ""
   return @"
 <!doctype html>
 <html lang="en">
@@ -150,6 +152,9 @@ function Get-PageShell([string]$Title, [string]$Body, [string]$Chapter, [switch]
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>$Title | Luke Series | Grace Baptist Church</title>
     <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Fragment+Mono&family=Proza+Libre:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/css/main.css" />
     <link rel="stylesheet" href="/css/luke.css" />
 $chartHtml
@@ -1034,12 +1039,61 @@ function Sermon-ListHtml($items) {
   return "<ul class=""luke-list"">" + ($lis -join "`n") + "</ul>"
 }
 
+function Sermon-CardHtml($items) {
+  $cards = foreach ($s in $items) {
+    $badges = ""
+    if (-not $s.notesAvailable) { $badges += ' <span class="luke-badge luke-badge--gap">Notes unavailable</span>' }
+    if (-not $s.videoAvailable) { $badges += ' <span class="luke-badge luke-badge--gap">Video unavailable</span>' }
+    $videoLabel = if ($s.videoAvailable) { "Video" } else { "No video" }
+    $notesLabel = if ($s.notesAvailable) { "Notes" } else { "No notes" }
+    $search = Html (($s.title, $s.dateLabel, $s.passage, "Luke $($s.chapter)", $s.searchText) -join " ")
+    @"
+        <a class="luke-sermon-card" href="$($s.url)" data-luke-card data-chapter="$($s.chapter)" data-search="$search">
+          <span class="luke-sermon-card__top">
+            <span class="luke-sermon-card__title">$(Html $s.title)$badges</span>
+            <span class="luke-sermon-card__passage">$(Html $s.passage)</span>
+          </span>
+          <span class="luke-sermon-card__bottom">
+            <span class="luke-meta">$($s.dateLabel)</span>
+            <span class="luke-meta">$videoLabel · $notesLabel</span>
+          </span>
+        </a>
+"@
+  }
+  return "<div class=""luke-card-grid"" data-luke-archive>" + ($cards -join "`n") + "</div>"
+}
+
 # hub
+$chapterCounts = @{}
+1..24 | ForEach-Object {
+  $chapterNumber = $_
+  $chapterCounts[$chapterNumber] = @($sermons | Where-Object { $_.chapter -eq $chapterNumber }).Count
+}
+$infancyCount = @($sermons | Where-Object { $_.chapter -in 1, 2 }).Count
+$galileeCount = @($sermons | Where-Object { $_.chapter -ge 3 -and $_.chapter -le 9 }).Count
+$journeyCount = @($sermons | Where-Object { $_.chapter -ge 10 -and $_.chapter -le 19 }).Count
+$passionCount = @($sermons | Where-Object { $_.chapter -ge 20 -and $_.chapter -le 24 }).Count
+$chipHtml = '<button type="button" class="luke-chip" data-luke-chip="all" aria-pressed="true">All (' + $sermons.Count + ')</button>'
+1..24 | ForEach-Object {
+  $chipHtml += '<button type="button" class="luke-chip" data-luke-chip="' + $_ + '" aria-pressed="false">Luke ' + $_ + ' (' + $chapterCounts[$_] + ')</button>'
+}
 $hubBody = @"
-      <section class="luke-hero">
-        <p class="luke-kicker">Study archive</p>
-        <h1>The Gospel of Luke</h1>
-        <p class="luke-lead">Sermon notes and weekly videos from Grace Baptist Church’s study of Luke, September 26, 2021 through November 29, 2026.</p>
+      <section class="luke-hub-hero">
+        <div>
+          <p class="luke-kicker">Study Archive • Gospel of Luke</p>
+          <h1>The Gospel of Luke</h1>
+          <p class="luke-lead">Sermon notes, outlines, and weekly videos from Grace Baptist Church’s five-year verse-by-verse study of Luke, September 26, 2021 through November 29, 2026.</p>
+          <div class="luke-hub-actions">
+            <button class="luke-btn luke-btn--primary" type="button" data-luke-begin>Begin at Luke 1</button>
+            <a class="luke-btn luke-btn--secondary" href="/luke/analytics/">Explore Series Analytics</a>
+          </div>
+        </div>
+        <div class="luke-stat-grid">
+          <article class="luke-stat-card"><span class="luke-stat-card__label">Total Messages</span><span class="luke-stat-card__value">$($sermons.Count)</span><span class="luke-stat-card__hint">Videos &amp; outlines</span></article>
+          <article class="luke-stat-card"><span class="luke-stat-card__label">Chapters Covered</span><span class="luke-stat-card__value">24</span><span class="luke-stat-card__hint">Luke 1:1–24:53</span></article>
+          <article class="luke-stat-card"><span class="luke-stat-card__label">Avg. per Chapter</span><span class="luke-stat-card__value">8.9</span><span class="luke-stat-card__hint">Peak: Ch. 9 ($($chapterCounts[9]))</span></article>
+          <article class="luke-stat-card"><span class="luke-stat-card__label">Series Span</span><span class="luke-stat-card__value">2021–2026</span><span class="luke-stat-card__hint">Sep 26 – Nov 29</span></article>
+        </div>
       </section>
       <div data-luke-results hidden class="luke-search-results"></div>
       <div data-luke-browse>
@@ -1049,19 +1103,44 @@ $hubBody = @"
               <h2>Sermons by Chapter</h2>
               <p class="luke-lead">Each block is one sermon. Select a block to open that message.</p>
             </div>
-            <a class="luke-analytics-link" href="/luke/analytics/">View series analytics</a>
+            <a class="luke-analytics-link" href="/luke/analytics/">View Series Analytics</a>
           </div>
           <div data-luke-heatmap></div>
         </section>
-        <h2>All sermons</h2>
-        $(Sermon-ListHtml $sermons)
+        <section class="luke-paths">
+          <div class="luke-archive-head">
+            <h2 class="luke-section-title">Explore by Gospel Movement</h2>
+            <p class="luke-lead">Select a section to focus your reading</p>
+          </div>
+          <div class="luke-path-grid">
+            <button type="button" class="luke-path-card" data-luke-path="1,2"><span class="luke-path-card__range">Luke 1–2</span><h3>The Infancy Narrative</h3><p>Prologue to Theophilus, John’s birth, and the Nativity.</p><span class="luke-path-card__count">$infancyCount sermons →</span></button>
+            <button type="button" class="luke-path-card" data-luke-path="3,4,5,6,7,8,9"><span class="luke-path-card__range">Luke 3–9</span><h3>Galilean Ministry</h3><p>Temptation, calling the Twelve, miracles, and transfiguration.</p><span class="luke-path-card__count">$galileeCount sermons →</span></button>
+            <button type="button" class="luke-path-card" data-luke-path="10,11,12,13,14,15,16,17,18,19"><span class="luke-path-card__range">Luke 10–19</span><h3>Journey to Jerusalem</h3><p>Parables of grace, prayer, and the cost of following Christ.</p><span class="luke-path-card__count">$journeyCount sermons →</span></button>
+            <button type="button" class="luke-path-card" data-luke-path="20,21,22,23,24"><span class="luke-path-card__range">Luke 20–24</span><h3>Passion &amp; Resurrection</h3><p>Holy Week, Gethsemane, the Cross, and the Emmaus road.</p><span class="luke-path-card__count">$passionCount sermons →</span></button>
+          </div>
+        </section>
+        <section id="luke-archive">
+          <div class="luke-archive-head">
+            <div>
+              <h2>Sermon Archive</h2>
+              <p class="luke-archive-count" data-luke-archive-count>Showing all $($sermons.Count) messages</p>
+            </div>
+            <button class="luke-chip" type="button" data-luke-reset hidden>Reset filter</button>
+          </div>
+          <div class="luke-chip-row" role="group" aria-label="Filter by chapter">$chipHtml</div>
+          $(Sermon-CardHtml $sermons)
+          <div class="luke-empty" data-luke-empty hidden>
+            <p>No sermons matched your current filter.</p>
+            <button class="luke-btn luke-btn--primary" type="button" data-luke-reset>View all chapters</button>
+          </div>
+        </section>
       </div>
 "@
 Write-Utf8 (Join-Path $lukeRoot "index.html") (Get-PageShell "Luke Series" $hubBody "")
 
 $analyticsBody = @"
       <section class="luke-hero">
-        <p class="luke-kicker"><a href="/luke/">Luke Series</a></p>
+        <p class="luke-kicker">Luke Series • Study Patterns</p>
         <h1>Luke Series Analytics</h1>
         <p class="luke-lead">A public look at the 214-message study of Luke: where the sermons lingered, which Scriptures and writers appear in the notes, and a few lighter patterns from the outlines.</p>
       </section>
@@ -1070,7 +1149,7 @@ $analyticsBody = @"
         <p class="luke-analytics-status">Loading analytics…</p>
       </div>
 "@
-Write-Utf8 (Join-Path $lukeRoot "analytics\index.html") (Get-PageShell "Luke Analytics" $analyticsBody "" -Dashboard)
+Write-Utf8 (Join-Path $lukeRoot "analytics\index.html") (Get-PageShell "Luke Analytics" $analyticsBody "analytics")
 
 # chapters
 foreach ($ch in 1..24) {
@@ -1078,7 +1157,7 @@ foreach ($ch in 1..24) {
   $items = @($sermons | Where-Object { $_.chapter -eq $ch })
   $prev = if ($ch -gt 1) { "<a href=""/luke/chapter-$('{0:d2}' -f ($ch-1))/"">Luke $($ch-1)</a>" } else { "<span></span>" }
   $next = if ($ch -lt 24) { "<a href=""/luke/chapter-$('{0:d2}' -f ($ch+1))/"">Luke $($ch+1)</a>" } else { "<span></span>" }
-  $list = if ($items.Count) { Sermon-ListHtml $items } else { "<p class=""luke-gap"">No archived Luke sermons are filed under this chapter.</p>" }
+  $list = if ($items.Count) { Sermon-CardHtml $items } else { "<p class=""luke-gap"">No archived Luke sermons are filed under this chapter.</p>" }
   $body = @"
       <p class="luke-kicker"><a href="/luke/">Luke Series</a></p>
       <h1 class="luke-page-title">Luke $ch</h1>
@@ -1096,10 +1175,11 @@ for ($i = 0; $i -lt $sermons.Count; $i++) {
   $next = if ($i -lt $sermons.Count - 1) { $sermons[$i + 1] } else { $null }
   $same = @($sermons | Where-Object { $_.passage -and (Get-PassageKey $_.passage) -eq (Get-PassageKey $s.passage) -and $_.slug -ne $s.slug })
   $videoBlock = if ($s.videoAvailable) {
-    "<div class=""luke-video""><iframe src=""https://www.youtube.com/embed/$($s.videoId)"" title=""$(Html $s.title)"" allow=""accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"" allowfullscreen></iframe></div><p><a href=""$($s.videoUrl)"">Watch on YouTube</a></p>"
+    "<div class=""luke-video""><iframe src=""https://www.youtube.com/embed/$($s.videoId)"" title=""$(Html $s.title)"" allow=""accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"" allowfullscreen></iframe></div>"
   } else {
     "<p class=""luke-gap"">The weekly video for this sermon is not available in the archive.</p>"
   }
+  $youtubeLink = if ($s.videoAvailable) { "<a class=""luke-btn luke-btn--secondary"" href=""$($s.videoUrl)"">Watch on YouTube</a>" } else { "" }
   $sourceNote = if ($s.notesAvailable -and $s.notesSource) { "<p class=""luke-note"">These notes are the same outline used on $($s.notesSource).</p>" } else { "" }
   $notesBlock = if ($s.notesAvailable) {
     "<article class=""luke-notes"">$($s.notesHtml)</article>"
@@ -1111,13 +1191,19 @@ for ($i = 0; $i -lt $sermons.Count; $i++) {
   if ($same.Count) {
     $related = "<section class=""luke-related""><h2>Other sermons on this passage</h2>$(Sermon-ListHtml $same)</section>"
   }
-  $prevLink = if ($prev) { "<a href=""$($prev.url)"">&larr; $(Html $prev.title)</a>" } else { "<a href=""/luke/"">Luke Hub</a>" }
-  $nextLink = if ($next) { "<a href=""$($next.url)"">$(Html $next.title) &rarr;</a>" } else { "<a href=""/luke/"">Luke Hub</a>" }
+  $prevLink = if ($prev) { "<a class=""luke-btn luke-btn--secondary"" href=""$($prev.url)"">&larr; $(Html $prev.title)</a>" } else { "<a class=""luke-btn luke-btn--secondary"" href=""/luke/"">Luke Hub</a>" }
+  $nextLink = if ($next) { "<a class=""luke-btn luke-btn--primary"" href=""$($next.url)"">Next: $(Html $next.title) &rarr;</a>" } else { "<a class=""luke-btn luke-btn--primary"" href=""/luke/"">Luke Hub</a>" }
   $ch = "{0:d2}" -f $s.chapter
+  $messageNumber = $i + 1
   $body = @"
-      <p class="luke-kicker"><a href="/luke/">Luke Series</a> · <a href="/luke/chapter-$ch/">Luke $($s.chapter)</a></p>
-      <h1 class="luke-page-title">$(Html $s.title)</h1>
-      <p class="luke-meta">$($s.dateLabel) · $(Html $s.passage)$(if ($s.preacher) { " · " + (Html $s.preacher) })</p>
+      <nav class="luke-breadcrumb" aria-label="Breadcrumb"><a href="/luke/">Luke Series</a><span>/</span><a href="/luke/chapter-$ch/">Luke $($s.chapter)</a><span>/</span><span>Message $messageNumber of $($sermons.Count)</span></nav>
+      <div class="luke-sermon-head">
+        <div>
+          <h1 class="luke-page-title">$(Html $s.title)</h1>
+          <p class="luke-meta">$($s.dateLabel) · <span class="luke-passage-chip">$(Html $s.passage)</span>$(if ($s.preacher) { " · " + (Html $s.preacher) })</p>
+        </div>
+        $youtubeLink
+      </div>
       $videoBlock
       $sourceNote
       <div class="luke-layout">

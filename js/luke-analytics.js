@@ -4,12 +4,12 @@
   if (!heatmapRoot && !analyticsRoot) return;
 
   const YEAR_COLORS = {
-    2021: "#527acc",
-    2022: "#3d8b6e",
-    2023: "#c9842a",
-    2024: "#b85c38",
-    2025: "#6b5b95",
-    2026: "#7f93ad",
+    2021: "#2e6f6d",
+    2022: "#4a7c59",
+    2023: "#c88a36",
+    2024: "#b1632f",
+    2025: "#6e5573",
+    2026: "#5a7684",
   };
 
   function escapeHtml(value) {
@@ -197,55 +197,30 @@
       "</div>";
   }
 
-  function chartDefaults() {
-    if (!window.Chart) return;
-    window.Chart.defaults.color = "#c5ced9";
-    window.Chart.defaults.borderColor = "rgba(255,255,255,0.08)";
-    window.Chart.defaults.font.family = "Metropolis, sans-serif";
-  }
-
-  function makeBarChart(canvas, labels, values, color) {
-    if (!window.Chart || !canvas) return;
-    new window.Chart(canvas, {
-      type: "bar",
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            data: values,
-            backgroundColor: color,
-            borderRadius: 4,
-            maxBarThickness: 28,
-          },
-        ],
-      },
-      options: {
-        indexAxis: labels.length > 8 ? "y" : "x",
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { precision: 0 } },
-          y: { ticks: { precision: 0 } },
-        },
-      },
-    });
-  }
-
-  function makeDoughnut(canvas, labels, values, colors) {
-    if (!window.Chart || !canvas) return;
-    new window.Chart(canvas, {
-      type: "doughnut",
-      data: {
-        labels: labels,
-        datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: "bottom" } },
-      },
-    });
+  function barList(items, color) {
+    const max = items.reduce(function (highest, item) {
+      return Math.max(highest, Number(item.count) || 0);
+    }, 1);
+    return (
+      '<div class="luke-bar-list">' +
+      items
+        .map(function (item) {
+          const pct = Math.round(((Number(item.count) || 0) / max) * 100);
+          return (
+            '<div class="luke-bar-row"><span class="luke-bar-row__label">' +
+            escapeHtml(item.label) +
+            '</span><div class="luke-bar-row__track"><div class="luke-bar-row__fill" style="width:' +
+            pct +
+            "%;background:" +
+            color +
+            '"></div></div><span class="luke-bar-row__value">' +
+            escapeHtml(item.count) +
+            "</span></div>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
   }
 
   function renderDashboard(data) {
@@ -253,9 +228,27 @@
     const books = asArray(data.books);
     const writers = asArray(data.writers);
     const headingWords = asArray(data.headingWords);
-    const topBooks = books.slice(0, 12);
-    const topWriters = writers.slice(0, 12);
-    const topWords = headingWords.slice(0, 16);
+    const topBooks = books.slice(0, 12).map(function (item) {
+      return { label: item.book, count: item.count };
+    });
+    const topWriters = writers.slice(0, 12).map(function (item) {
+      return { label: item.name, count: item.count };
+    });
+    const topWords = headingWords.slice(0, 12).map(function (item) {
+      return { label: item.word, count: item.count };
+    });
+    const oldCount = Number(data.testamentMix.oldTestament) || 0;
+    const newCount = Number(data.testamentMix.newTestament) || 0;
+    const mixTotal = oldCount + newCount || 1;
+    const oldShare = Math.round((oldCount / mixTotal) * 100);
+    const gospel = [
+      { label: "Matthew", count: data.gospelParallels.Matthew },
+      { label: "Mark", count: data.gospelParallels.Mark },
+      { label: "John", count: data.gospelParallels.John },
+    ];
+    const gospelMax = gospel.reduce(function (highest, item) {
+      return Math.max(highest, Number(item.count) || 0);
+    }, 1);
 
     analyticsRoot.innerHTML =
       '<p class="luke-analytics-note">' +
@@ -269,73 +262,54 @@
       card(overview.chapterCount, "Chapters") +
       card(overview.avgSermonsPerChapter, "Avg. sermons / chapter") +
       "</section>" +
-      '<section class="luke-dash-section"><h2>Series shape</h2>' +
-      '<div class="luke-dash-panel"><h3>Chapter heatmap</h3><div data-luke-heatmap-large></div></div></section>' +
-      '<section class="luke-dash-section"><h2>Scripture</h2>' +
+      '<section class="luke-dash-section"><p class="luke-dash-kicker">Series Shape</p><h2>Chapter Heatmap</h2>' +
+      '<div class="luke-dash-panel"><div data-luke-heatmap-large></div></div></section>' +
+      '<section class="luke-dash-section"><p class="luke-dash-kicker">Scripture</p><h2>Cross-References &amp; Gospel Parallels</h2>' +
       '<p class="luke-analytics-note">Other Bible books referenced in the notes. The sermon’s own Luke chapter is left out of this list. Other Luke cross-references: ' +
       data.lukeCrossRefs +
       ".</p>" +
       '<div class="luke-dash-grid">' +
-      '<div class="luke-dash-panel"><h3>Most referenced books</h3><div class="luke-chart luke-chart--tall"><canvas id="luke-books-chart"></canvas></div></div>' +
-      '<div class="luke-dash-panel"><h3>Old Testament and New Testament</h3><div class="luke-chart"><canvas id="luke-testament-chart"></canvas></div>' +
-      '<h3>Gospel parallels</h3><div class="luke-chart"><canvas id="luke-gospel-chart"></canvas></div></div>' +
-      "</div></section>" +
-      '<section class="luke-dash-section"><h2>Voices</h2>' +
-      '<div class="luke-dash-panel"><h3>Quoted writers</h3><div class="luke-chart luke-chart--tall"><canvas id="luke-writers-chart"></canvas></div></div></section>' +
-      '<section class="luke-dash-section"><h2>Language</h2>' +
+      '<div class="luke-dash-panel"><h3>Most Referenced Books</h3>' +
+      barList(topBooks, "#266866") +
+      "</div>" +
+      '<div><div class="luke-dash-panel"><h3>Old Testament &amp; New Testament</h3>' +
+      '<div class="luke-mix"><div class="luke-mix__chart" style="--ot-share:' +
+      oldShare +
+      '%" role="img" aria-label="Old Testament ' +
+      oldShare +
+      "% vs New Testament " +
+      (100 - oldShare) +
+      '%"></div><div class="luke-mix__legend"><span>' +
+      "Old Testament (" +
+      oldShare +
+      "%)</span><span>New Testament (" +
+      (100 - oldShare) +
+      "%)</span></div></div></div>" +
+      '<div class="luke-dash-panel" style="margin-top:0.85rem"><h3>Gospel Parallels</h3><div class="luke-split-bars">' +
+      gospel
+        .map(function (item) {
+          const height = Math.max(18, Math.round(((Number(item.count) || 0) / gospelMax) * 96));
+          return (
+            '<div class="luke-split-bars__item"><span class="luke-bar-row__value">' +
+            escapeHtml(item.count) +
+            '</span><div class="luke-split-bars__bar" style="height:' +
+            height +
+            'px"></div><span>' +
+            escapeHtml(item.label) +
+            "</span></div>"
+          );
+        })
+        .join("") +
+      "</div></div></div></div></section>" +
+      '<div class="luke-dash-grid"><section class="luke-dash-panel"><p class="luke-dash-kicker">Voices</p><h2>Quoted Writers</h2>' +
+      barList(topWriters, "#b1632f") +
+      '</section><section class="luke-dash-panel"><p class="luke-dash-kicker">Language</p><h2>Frequent Words in Main Points</h2>' +
       '<p class="luke-analytics-note">Heading-word counts are informal. They come from outline headings after common words are removed.</p>' +
-      '<div class="luke-dash-panel"><h3>Frequent words in main points</h3><div class="luke-chart luke-chart--tall"><canvas id="luke-words-chart"></canvas></div></div></section>';
+      barList(topWords, "#6e5573") +
+      "</section></div>";
 
     const largeHeatmap = analyticsRoot.querySelector("[data-luke-heatmap-large]");
     if (largeHeatmap) renderHeatmap(largeHeatmap, data.heatmap, true);
-
-    chartDefaults();
-    makeBarChart(
-      document.getElementById("luke-books-chart"),
-      topBooks.map(function (item) {
-        return item.book;
-      }),
-      topBooks.map(function (item) {
-        return item.count;
-      }),
-      "#58a6ff"
-    );
-    makeDoughnut(
-      document.getElementById("luke-testament-chart"),
-      ["Old Testament", "New Testament"],
-      [data.testamentMix.oldTestament, data.testamentMix.newTestament],
-      ["#e3b341", "#58a6ff"]
-    );
-    makeBarChart(
-      document.getElementById("luke-gospel-chart"),
-      ["Matthew", "Mark", "John"],
-      [
-        data.gospelParallels.Matthew,
-        data.gospelParallels.Mark,
-        data.gospelParallels.John,
-      ],
-      "#3fb950"
-    );
-    makeBarChart(
-      document.getElementById("luke-writers-chart"),
-      topWriters.map(function (item) {
-        return item.name;
-      }),
-      topWriters.map(function (item) {
-        return item.count;
-      }),
-      "#f0883e"
-    );
-    makeBarChart(
-      document.getElementById("luke-words-chart"),
-      topWords.map(function (item) {
-        return item.word;
-      }),
-      topWords.map(function (item) {
-        return item.count;
-      }),
-      "#d2a8ff"
-    );
   }
 
   function card(value, label) {
