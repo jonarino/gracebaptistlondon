@@ -1040,6 +1040,7 @@ function Sermon-ListHtml($items) {
 }
 
 function Sermon-CardHtml($items) {
+  $seenChapters = @{}
   $cards = foreach ($s in $items) {
     $badges = ""
     if (-not $s.notesAvailable) { $badges += ' <span class="luke-badge luke-badge--gap">Notes unavailable</span>' }
@@ -1047,8 +1048,14 @@ function Sermon-CardHtml($items) {
     $videoLabel = if ($s.videoAvailable) { "Video" } else { "No video" }
     $notesLabel = if ($s.notesAvailable) { "Notes" } else { "No notes" }
     $search = Html (($s.title, $s.dateLabel, $s.passage, "Luke $($s.chapter)", $s.searchText) -join " ")
+    $idAttr = ""
+    $chapterNumber = [int]$s.chapter
+    if (-not $seenChapters.ContainsKey($chapterNumber)) {
+      $seenChapters[$chapterNumber] = $true
+      $idAttr = ' id="luke-chapter-' + $chapterNumber + '"'
+    }
     @"
-        <a class="luke-sermon-card" href="$($s.url)" data-luke-card data-chapter="$($s.chapter)" data-search="$search">
+        <a class="luke-sermon-card"$idAttr href="$($s.url)" data-luke-card data-chapter="$($s.chapter)" data-search="$search">
           <span class="luke-sermon-card__top">
             <span class="luke-sermon-card__title">$(Html $s.title)$badges</span>
             <span class="luke-sermon-card__passage">$(Html $s.passage)</span>
@@ -1113,10 +1120,10 @@ $hubBody = @"
             <p class="luke-lead">Select a section to focus your reading</p>
           </div>
           <div class="luke-path-grid">
-            <button type="button" class="luke-path-card" data-luke-path="1,2"><span class="luke-path-card__range">Luke 1–2</span><h3>The Infancy Narrative</h3><p>Prologue to Theophilus, John’s birth, and the Nativity.</p><span class="luke-path-card__count">$infancyCount sermons →</span></button>
-            <button type="button" class="luke-path-card" data-luke-path="3,4,5,6,7,8,9"><span class="luke-path-card__range">Luke 3–9</span><h3>Galilean Ministry</h3><p>Temptation, calling the Twelve, miracles, and transfiguration.</p><span class="luke-path-card__count">$galileeCount sermons →</span></button>
-            <button type="button" class="luke-path-card" data-luke-path="10,11,12,13,14,15,16,17,18,19"><span class="luke-path-card__range">Luke 10–19</span><h3>Journey to Jerusalem</h3><p>Parables of grace, prayer, and the cost of following Christ.</p><span class="luke-path-card__count">$journeyCount sermons →</span></button>
-            <button type="button" class="luke-path-card" data-luke-path="20,21,22,23,24"><span class="luke-path-card__range">Luke 20–24</span><h3>Passion &amp; Resurrection</h3><p>Holy Week, Gethsemane, the Cross, and the Emmaus road.</p><span class="luke-path-card__count">$passionCount sermons →</span></button>
+            <a class="luke-path-card" href="#luke-chapter-1" data-luke-path="1,2"><span class="luke-path-card__range">Luke 1–2</span><h3>The Infancy Narrative</h3><p>Prologue to Theophilus, John’s birth, and the Nativity.</p><span class="luke-path-card__count">$infancyCount sermons →</span></a>
+            <a class="luke-path-card" href="#luke-chapter-3" data-luke-path="3,4,5,6,7,8,9"><span class="luke-path-card__range">Luke 3–9</span><h3>Galilean Ministry</h3><p>Temptation, calling the Twelve, miracles, and transfiguration.</p><span class="luke-path-card__count">$galileeCount sermons →</span></a>
+            <a class="luke-path-card" href="#luke-chapter-10" data-luke-path="10,11,12,13,14,15,16,17,18,19"><span class="luke-path-card__range">Luke 10–19</span><h3>Journey to Jerusalem</h3><p>Parables of grace, prayer, and the cost of following Christ.</p><span class="luke-path-card__count">$journeyCount sermons →</span></a>
+            <a class="luke-path-card" href="#luke-chapter-20" data-luke-path="20,21,22,23,24"><span class="luke-path-card__range">Luke 20–24</span><h3>Passion &amp; Resurrection</h3><p>Holy Week, Gethsemane, the Cross, and the Emmaus road.</p><span class="luke-path-card__count">$passionCount sermons →</span></a>
           </div>
         </section>
         <section id="luke-archive">

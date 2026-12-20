@@ -267,6 +267,7 @@
   text-decoration: none;
   color: inherit;
   min-height: 100%;
+  scroll-margin-top: 8.5rem;
 }
 
 .luke-sermon-card:hover {
@@ -624,6 +625,7 @@
   cursor: pointer;
   color: inherit;
   font: inherit;
+  text-decoration: none;
 }
 
 .luke-path-card:hover,

@@ -157,17 +157,47 @@
     });
   });
 
+  function firstCardForChapter(chapter) {
+    return (
+      cards.find(function (card) {
+        return Number(card.getAttribute("data-chapter")) === chapter && !card.hidden;
+      }) ||
+      cards.find(function (card) {
+        return Number(card.getAttribute("data-chapter")) === chapter;
+      }) ||
+      null
+    );
+  }
+
+  function scrollToChapterStart(chapter) {
+    const target = firstCardForChapter(chapter) || document.getElementById("luke-archive");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   pathButtons.forEach(function (button) {
-    button.addEventListener("click", function () {
+    button.addEventListener("click", function (event) {
       const chapters = (button.getAttribute("data-luke-path") || "")
         .split(",")
         .map(Number)
         .filter(Boolean);
+      if (!chapters.length) return;
+      event.preventDefault();
       setChapterFilter(chapters);
-      const archiveSection = document.getElementById("luke-archive");
-      if (archiveSection) archiveSection.scrollIntoView({ behavior: "smooth" });
+      scrollToChapterStart(chapters[0]);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "#luke-chapter-" + chapters[0]);
+      }
     });
   });
+
+  if (archive && window.location.hash) {
+    const hashMatch = window.location.hash.match(/^#luke-chapter-(\d+)$/);
+    if (hashMatch) {
+      window.requestAnimationFrame(function () {
+        scrollToChapterStart(Number(hashMatch[1]));
+      });
+    }
+  }
 
   beginButtons.forEach(function (button) {
     button.addEventListener("click", function () {
