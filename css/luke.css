@@ -53,7 +53,7 @@
 
 .luke-series-bar {
   position: sticky;
-  top: 52px;
+  top: 50px;
   z-index: 3;
   background: var(--luke-surface-low);
   color: var(--luke-on-surface);
@@ -115,7 +115,7 @@
 }
 
 .luke-series-bar input[type="search"] {
-  width: 16rem;
+  width: 17rem;
 }
 
 .luke-kicker {
