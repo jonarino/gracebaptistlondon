@@ -30,6 +30,10 @@
   overflow-x: hidden;
 }
 
+.luke-body [hidden] {
+  display: none !important;
+}
+
 .luke-body h1:not(.logo-container),
 .luke-body h2,
 .luke-body h3,
