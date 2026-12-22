@@ -421,8 +421,8 @@
         return b.total - a.total;
       });
       peakGroups[peak].forEach(function (item, index) {
-        const slots = [64, 128, 192, 256];
-        const xNudges = [-46, 38, -18, 52];
+        const slots = [52, 100, 148, 196, 244, 292];
+        const xNudges = [-52, 40, -24, 56, -8, 28];
         item.peakX = (CLOUD_YEAR_X[item.peak] || 560) + (xNudges[index] || 0);
         item.peakY = slots[Math.min(index, slots.length - 1)];
         item.startX = Math.max(48, (CLOUD_YEAR_X[item.firstYear] || 115) - 48);
@@ -528,7 +528,7 @@
       filters +
       "</div></div>" +
       '<div class="luke-dash-panel luke-wordcloud__stage">' +
-      '<svg id="fluid-word-cloud" class="luke-wordcloud__svg" viewBox="0 0 1100 400" role="img" aria-label="Fluid timeline word cloud showing theme frequency and peak years from 2021 to 2026"></svg>' +
+      '<svg id="fluid-word-cloud" class="luke-wordcloud__svg" viewBox="0 0 1100 430" role="img" aria-label="Fluid timeline word cloud showing theme frequency and peak years from 2021 to 2026"></svg>' +
       "</div>" +
       '<div class="luke-dash-panel luke-wordcloud__inspector" id="word-inspector"></div>' +
       "</section>"
@@ -555,7 +555,7 @@
     }
 
     function renderWordCloud() {
-      const baseY = 344;
+      const baseY = 368;
       const defsHtml = CLOUD_YEARS.map(function (year) {
         return (
           '<linearGradient id="wave-grad-' +
