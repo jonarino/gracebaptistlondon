@@ -377,6 +377,10 @@
     return "Lk " + chapters[0] + "–" + chapters[chapters.length - 1];
   }
 
+  const CLOUD_VIEW_HEIGHT = 460;
+  const CLOUD_BASE_Y = 400;
+  const CLOUD_LABEL_SLOTS = [56, 98, 140, 182, 224, 266, 308, 350];
+
   function wordFontSize(total, maxTotal) {
     const max = maxTotal || total || 1;
     const ratio = total / max;
@@ -384,6 +388,12 @@
     if (ratio >= 0.72) return 21;
     if (ratio >= 0.55) return 18;
     return 15;
+  }
+
+  function podMaxRadius(total, maxTotal, fontSize) {
+    const max = maxTotal || total || 1;
+    const ratio = total / max;
+    return Math.max(fontSize * 0.82, 16 + ratio * 16);
   }
 
   function layoutWordTimeline(timeline) {
@@ -411,29 +421,9 @@
     const maxTotal = items.reduce(function (highest, item) {
       return Math.max(highest, item.total);
     }, 1);
-    const peakGroups = {};
     items.forEach(function (item) {
-      if (!peakGroups[item.peak]) peakGroups[item.peak] = [];
-      peakGroups[item.peak].push(item);
-    });
-    Object.keys(peakGroups).forEach(function (peak) {
-      peakGroups[peak].sort(function (a, b) {
-        return b.total - a.total;
-      });
-      peakGroups[peak].forEach(function (item, index) {
-        const slots = [52, 100, 148, 196, 244, 292];
-        const xNudges = [-52, 40, -24, 56, -8, 28];
-        item.peakX = (CLOUD_YEAR_X[item.peak] || 560) + (xNudges[index] || 0);
-        item.peakY = slots[Math.min(index, slots.length - 1)];
-        item.startX = Math.max(48, (CLOUD_YEAR_X[item.firstYear] || 115) - 48);
-        item.endX = Math.min(1055, (CLOUD_YEAR_X[item.lastYear] || 1005) + 48);
-        if (item.endX - item.startX < 90) {
-          item.startX = Math.max(48, item.peakX - 70);
-          item.endX = Math.min(1055, item.peakX + 70);
-        }
-        item.lift = Math.max(22, Math.min(96, 22 + (item.total / maxTotal) * 74));
-        item.fontSize = wordFontSize(item.total, maxTotal);
-      });
+      item.fontSize = wordFontSize(item.total, maxTotal);
+      item.maxR = podMaxRadius(item.total, maxTotal, item.fontSize);
     });
 
     function labelBox(item) {
@@ -441,8 +431,8 @@
       return {
         left: item.peakX - width / 2,
         right: item.peakX + width / 2,
-        top: item.peakY - item.fontSize - 8,
-        bottom: item.peakY + 4,
+        top: item.cy - item.fontSize * 0.62,
+        bottom: item.cy + item.fontSize * 0.5,
       };
     }
 
@@ -450,6 +440,9 @@
       return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     }
 
+    const slotUse = CLOUD_LABEL_SLOTS.map(function () {
+      return 0;
+    });
     const placed = [];
     items
       .slice()
@@ -457,44 +450,105 @@
         return b.total - a.total;
       })
       .forEach(function (item) {
-        let guard = 0;
-        while (guard < 12) {
-          const box = labelBox(item);
-          const collision = placed.some(function (other) {
-            return boxesOverlap(box, labelBox(other));
+        const xNudges = [0, -46, 42, -22, 54, -58, 28];
+        let chosen = null;
+        for (let slotIndex = 0; slotIndex < CLOUD_LABEL_SLOTS.length && !chosen; slotIndex++) {
+          const ranked = CLOUD_LABEL_SLOTS.map(function (slot, index) {
+            return { slot: slot, index: index, used: slotUse[index] };
+          }).sort(function (a, b) {
+            if (a.used !== b.used) return a.used - b.used;
+            return a.index - b.index;
           });
-          if (!collision) break;
-          item.peakY += 22;
-          if (item.peakY > 292) {
-            item.peakY = 58;
-            item.peakX += item.peakX > 560 ? -28 : 28;
+          const candidate = ranked[slotIndex];
+          for (let n = 0; n < xNudges.length; n++) {
+            item.cy = candidate.slot;
+            item.peakX = (CLOUD_YEAR_X[item.peak] || 560) + xNudges[n];
+            item.peakX = Math.max(70, Math.min(1030, item.peakX));
+            const collision = placed.some(function (other) {
+              return boxesOverlap(labelBox(item), labelBox(other));
+            });
+            if (!collision) {
+              chosen = candidate;
+              break;
+            }
           }
-          guard += 1;
         }
+        if (!chosen) {
+          item.cy = CLOUD_LABEL_SLOTS[placed.length % CLOUD_LABEL_SLOTS.length];
+          item.peakX = CLOUD_YEAR_X[item.peak] || 560;
+        } else {
+          slotUse[chosen.index] += 1;
+        }
+        item.cy = Math.max(item.maxR + 10, Math.min(CLOUD_BASE_Y - item.maxR - 12, item.cy));
         placed.push(item);
       });
     return items;
   }
 
-  function buildFluidWavePath(item, baseY) {
-    const startX = item.startX;
-    const endX = item.endX;
-    const peakX = item.peakX;
-    const peakY = item.peakY;
-    const lift = item.lift;
-    const startY = baseY - 10;
-    const endY = baseY - 12;
-    const leftSpan = Math.max(peakX - startX, 24);
-    const rightSpan = Math.max(endX - peakX, 24);
-    const archY = baseY - lift;
-    return [
-      "M " + startX + " " + startY,
-      "C " + (startX + leftSpan * 0.42) + " " + (startY - 16) + ", " + (peakX - leftSpan * 0.34) + " " + peakY + ", " + peakX + " " + peakY,
-      "C " + (peakX + rightSpan * 0.32) + " " + peakY + ", " + (endX - rightSpan * 0.4) + " " + (endY - 18) + ", " + endX + " " + endY,
-      "C " + (endX - rightSpan * 0.25) + " " + (endY + 6) + ", " + (peakX + rightSpan * 0.34) + " " + archY + ", " + peakX + " " + archY,
-      "C " + (peakX - leftSpan * 0.36) + " " + archY + ", " + (startX + leftSpan * 0.28) + " " + (startY + 6) + ", " + startX + " " + startY,
-      "Z",
-    ].join(" ");
+  function buildMorphingPodPath(item) {
+    const peakVal = CLOUD_YEARS.reduce(function (highest, year) {
+      return Math.max(highest, item.byYear[year] || 0);
+    }, 1);
+    const pts = [];
+    CLOUD_YEARS.forEach(function (year, index) {
+      const val = item.byYear[year] || 0;
+      const axisX = CLOUD_YEAR_X[year];
+      const x = year === item.peak ? item.peakX : axisX;
+      const share = val > 0 ? Math.pow(val / peakVal, 1.25) : 0;
+      const radius = val > 0 ? 3.5 + share * item.maxR : 0;
+      const waveShift = Math.sin(index * 1.15 + item.cy * 0.05) * 4;
+      const prev = index > 0 ? item.byYear[CLOUD_YEARS[index - 1]] || 0 : 0;
+      const next = index < CLOUD_YEARS.length - 1 ? item.byYear[CLOUD_YEARS[index + 1]] || 0 : 0;
+      if (val > 0 || prev > 0 || next > 0) {
+        pts.push({ x: x, cy: item.cy + waveShift, r: radius });
+      }
+    });
+    if (!pts.length) return "";
+
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    const knots = [{ x: Math.max(46, first.x - 36), cy: first.cy, r: 0 }]
+      .concat(pts)
+      .concat([{ x: Math.min(1058, last.x + 36), cy: last.cy, r: 0 }]);
+
+    let d = "M " + knots[0].x + " " + knots[0].cy;
+    for (let i = 0; i < knots.length - 1; i++) {
+      const p0 = knots[i];
+      const p1 = knots[i + 1];
+      const mx = (p0.x + p1.x) / 2;
+      d +=
+        " C " +
+        mx +
+        " " +
+        (p0.cy - p0.r) +
+        ", " +
+        mx +
+        " " +
+        (p1.cy - p1.r) +
+        ", " +
+        p1.x +
+        " " +
+        (p1.cy - p1.r);
+    }
+    for (let i = knots.length - 1; i > 0; i--) {
+      const p0 = knots[i];
+      const p1 = knots[i - 1];
+      const mx = (p0.x + p1.x) / 2;
+      d +=
+        " C " +
+        mx +
+        " " +
+        (p0.cy + p0.r) +
+        ", " +
+        mx +
+        " " +
+        (p1.cy + p1.r) +
+        ", " +
+        p1.x +
+        " " +
+        (p1.cy + p1.r);
+    }
+    return d + " Z";
   }
 
   function renderWordCloudSection(data) {
@@ -523,12 +577,14 @@
       '<div class="luke-wordcloud__head">' +
       '<div><p class="luke-dash-kicker">Language Over Time</p>' +
       '<h2 id="wordcloud-title">Theme Arc: Fluid Word Timeline</h2>' +
-      '<p class="luke-analytics-note">Words sit near their peak usage along the 2021–2026 series timeline, with organic swells showing how each theme rises and tapers across the chapters. Click any word to spotlight its arc. Counts come from the full sermon notes after common words are removed.</p></div>' +
+      '<p class="luke-analytics-note">Words sit near their peak usage along the 2021–2026 series timeline, with organic pods showing how each theme rises and tapers across the chapters. Click any word to spotlight its arc. Counts come from the full sermon notes after common words are removed.</p></div>' +
       '<div class="luke-wordcloud__filters" id="cloud-year-filters" role="group" aria-label="Filter word cloud by year">' +
       filters +
       "</div></div>" +
       '<div class="luke-dash-panel luke-wordcloud__stage">' +
-      '<svg id="fluid-word-cloud" class="luke-wordcloud__svg" viewBox="0 0 1100 430" role="img" aria-label="Fluid timeline word cloud showing theme frequency and peak years from 2021 to 2026"></svg>' +
+      '<svg id="fluid-word-cloud" class="luke-wordcloud__svg" viewBox="0 0 1100 ' +
+      CLOUD_VIEW_HEIGHT +
+      '" role="img" aria-label="Organic pod timeline word cloud showing theme frequency and peak years from 2021 to 2026"></svg>' +
       "</div>" +
       '<div class="luke-dash-panel luke-wordcloud__inspector" id="word-inspector"></div>' +
       "</section>"
@@ -555,30 +611,31 @@
     }
 
     function renderWordCloud() {
-      const baseY = 368;
+      const baseY = CLOUD_BASE_Y;
       const defsHtml = CLOUD_YEARS.map(function (year) {
         return (
-          '<linearGradient id="wave-grad-' +
+          '<radialGradient id="pod-grad-' +
           year +
-          '" x1="0" y1="0" x2="0" y2="1">' +
+          '" cx="50%" cy="42%" r="60%">' +
           '<stop offset="0%" stop-color="' +
           yearColor(year) +
-          '" stop-opacity="0.72" />' +
+          '" stop-opacity="0.52" />' +
           '<stop offset="100%" stop-color="' +
           yearColor(year) +
-          '" stop-opacity="0.16" />' +
-          "</linearGradient>"
+          '" stop-opacity="0.18" />' +
+          "</radialGradient>"
         );
       }).join("");
 
-      const guidesHtml = [90, 160, 230]
-        .map(function (gy) {
+      const guidesHtml = [0.22, 0.46, 0.7]
+        .map(function (ratio) {
+          const gy = Math.round(28 + ratio * (baseY - 48));
           return (
             '<line x1="48" y1="' +
             gy +
             '" x2="1055" y2="' +
             gy +
-            '" stroke="#dac2b6" stroke-opacity="0.7" stroke-width="1" />'
+            '" stroke="#dac2b6" stroke-opacity="0.28" stroke-dasharray="3 4" stroke-width="1" />'
           );
         })
         .join("");
@@ -616,12 +673,12 @@
         return b.total - a.total;
       });
 
-      const wavesHtml = sorted
+      const podsHtml = sorted
         .map(function (item) {
           const isSelected = item.word === selectedWord;
           const isDimmed = activeCloudYear !== "all" && item.byYear[Number(activeCloudYear)] === 0;
-          const fillOpacity = isDimmed ? 0.14 : isSelected ? 0.92 : 0.62;
-          const strokeOpacity = isDimmed ? 0.2 : isSelected ? 0.95 : 0.55;
+          const fillOpacity = isDimmed ? 0.16 : isSelected ? 0.95 : 0.72;
+          const strokeOpacity = isDimmed ? 0.2 : isSelected ? 0.95 : 0.45;
           const labelOpacity = isDimmed ? 0.35 : 1;
           const fs = item.fontSize || wordFontSize(item.total, item.total);
           return (
@@ -635,8 +692,8 @@
             labelOpacity +
             '">' +
             '<path d="' +
-            buildFluidWavePath(item, baseY) +
-            '" fill="url(#wave-grad-' +
+            buildMorphingPodPath(item) +
+            '" fill="url(#pod-grad-' +
             item.peak +
             ')" fill-opacity="' +
             fillOpacity +
@@ -650,7 +707,7 @@
             '<text x="' +
             item.peakX +
             '" y="' +
-            (item.peakY - 10) +
+            (item.cy + fs * 0.32) +
             '" text-anchor="middle" font-size="' +
             fs +
             '" font-weight="' +
@@ -664,7 +721,7 @@
         })
         .join("");
 
-      svg.innerHTML = "<defs>" + defsHtml + "</defs>" + guidesHtml + wavesHtml + axisHtml;
+      svg.innerHTML = "<defs>" + defsHtml + "</defs>" + guidesHtml + podsHtml + axisHtml;
 
       svg.querySelectorAll("g[data-word]").forEach(function (group) {
         function selectWord() {
