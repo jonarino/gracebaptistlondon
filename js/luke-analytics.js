@@ -427,12 +427,12 @@
     });
 
     function labelBox(item) {
-      const width = Math.max(54, item.word.length * item.fontSize * 0.58);
+      const width = Math.max(58, item.word.length * item.fontSize * 0.64);
       return {
-        left: item.peakX - width / 2,
-        right: item.peakX + width / 2,
-        top: item.cy - item.fontSize * 0.62,
-        bottom: item.cy + item.fontSize * 0.5,
+        left: item.peakX - width / 2 - 8,
+        right: item.peakX + width / 2 + 8,
+        top: item.cy - item.fontSize * 0.7 - 4,
+        bottom: item.cy + item.fontSize * 0.55 + 4,
       };
     }
 

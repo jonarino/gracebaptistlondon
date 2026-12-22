@@ -215,7 +215,8 @@ $cloudStopWords = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
   "a","an","the","and","or","but","if","of","to","in","on","for","from","with","by","at","as","is","are","was","were","be","been","being","it","its","this","that","these","those","he","she","they","we","you","i","his","her","their","our","your","my","me","him","them","us","who","whom","which","what","when","where","why","how","not","no","yes","do","does","did","done","have","has","had","will","would","can","could","shall","should","may","might","must","than","then","so","too","very","just","also","into","over","after","before","about","up","out","off","down","again","further","once","here","there","all","any","both","each","few","more","most","other","some","such","only","own","same","now","part","week","luke","john",
   "because","through","even","still","never","another","much","every","always","without","while","until","upon","around","cannot","between","against","under","often","really","well","ever","dont","doesnt","didnt","isnt","wasnt","arent","werent","havent","hasnt","hadnt","wont","wouldnt","cant","couldnt","shouldnt","that's","there's",
   "people","things","thing","something","nothing","someone","anyone","everyone","like","come","came","comes","coming","know","knew","known","said","says","say","make","made","take","took","taken","give","given","gives","used","using","look","looking","looked","going","went","gone","want","wants","wanted","told","tell","heard","hear","find","found","call","called","bring","brought","become","became","means","meant","point","place","first","last","many","great","good","right","little","away","back","present","years","year","times","time","today","others","himself","herself","themselves","person","ones","whole","different","need","needs","needed","think","thought","see","seen","saw","get","got","getting","let","lets","put","puts","keep","kept","seem","seems","seemed","words",
-  "introduction","conclusion","transition","outline","illustration","scripture"
+  "introduction","conclusion","transition","outline","illustration","scripture",
+  "jesus","christ","lord","god"
 ), [StringComparer]::OrdinalIgnoreCase)
 
 foreach ($book in $bookDefs) {
@@ -376,7 +377,7 @@ foreach ($sermon in $sermons) {
       if ($token -eq "gods") { $token = "god" }
       elseif ($token -eq "christs") { $token = "christ" }
       elseif ($token -eq "lords") { $token = "lord" }
-      if ($token.Length -lt 4 -and $token -ne "god") { continue }
+      if ($token.Length -lt 4) { continue }
       if ($cloudStopWords.Contains($token)) { continue }
       if (-not $noteWordCounts.ContainsKey($token)) { $noteWordCounts[$token] = 0 }
       $noteWordCounts[$token]++
