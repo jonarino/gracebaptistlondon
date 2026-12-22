@@ -379,7 +379,8 @@
 
   const CLOUD_VIEW_HEIGHT = 460;
   const CLOUD_BASE_Y = 400;
-  const CLOUD_LABEL_SLOTS = [56, 98, 140, 182, 224, 266, 308, 350];
+  const CLOUD_Y_TOP = 54;
+  const CLOUD_Y_BOTTOM = 362;
 
   function wordFontSize(total, maxTotal) {
     const max = maxTotal || total || 1;
@@ -421,18 +422,22 @@
     const maxTotal = items.reduce(function (highest, item) {
       return Math.max(highest, item.total);
     }, 1);
+    const minTotal = items.reduce(function (lowest, item) {
+      return Math.min(lowest, item.total);
+    }, maxTotal);
     items.forEach(function (item) {
       item.fontSize = wordFontSize(item.total, maxTotal);
       item.maxR = podMaxRadius(item.total, maxTotal, item.fontSize);
+      item.targetCy = frequencyY(item.total, minTotal, maxTotal);
     });
 
     function labelBox(item) {
-      const width = Math.max(58, item.word.length * item.fontSize * 0.64);
+      const width = Math.max(64, item.word.length * item.fontSize * 0.7);
       return {
-        left: item.peakX - width / 2 - 8,
-        right: item.peakX + width / 2 + 8,
-        top: item.cy - item.fontSize * 0.7 - 4,
-        bottom: item.cy + item.fontSize * 0.55 + 4,
+        left: item.peakX - width / 2 - 10,
+        right: item.peakX + width / 2 + 10,
+        top: item.cy - item.fontSize * 0.78 - 6,
+        bottom: item.cy + item.fontSize * 0.62 + 6,
       };
     }
 
@@ -440,49 +445,93 @@
       return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     }
 
-    const slotUse = CLOUD_LABEL_SLOTS.map(function () {
-      return 0;
+    function clampCy(item, cy) {
+      return Math.max(item.maxR + 10, Math.min(CLOUD_BASE_Y - item.maxR - 12, cy));
+    }
+
+    function collides(item, others) {
+      return others.some(function (other) {
+        return boxesOverlap(labelBox(item), labelBox(other));
+      });
+    }
+
+    const ordered = items.slice().sort(function (a, b) {
+      return b.total - a.total;
     });
+    const xNudges = [0, -52, 52, -88, 88, -24, 24, -118, 118];
+    const yNudges = [0, 10, -10, 18, -18, 26, -26, 34, -34];
     const placed = [];
-    items
-      .slice()
-      .sort(function (a, b) {
-        return b.total - a.total;
-      })
-      .forEach(function (item) {
-        const xNudges = [0, -46, 42, -22, 54, -58, 28];
-        let chosen = null;
-        for (let slotIndex = 0; slotIndex < CLOUD_LABEL_SLOTS.length && !chosen; slotIndex++) {
-          const ranked = CLOUD_LABEL_SLOTS.map(function (slot, index) {
-            return { slot: slot, index: index, used: slotUse[index] };
-          }).sort(function (a, b) {
-            if (a.used !== b.used) return a.used - b.used;
-            return a.index - b.index;
-          });
-          const candidate = ranked[slotIndex];
-          for (let n = 0; n < xNudges.length; n++) {
-            item.cy = candidate.slot;
-            item.peakX = (CLOUD_YEAR_X[item.peak] || 560) + xNudges[n];
-            item.peakX = Math.max(70, Math.min(1030, item.peakX));
-            const collision = placed.some(function (other) {
-              return boxesOverlap(labelBox(item), labelBox(other));
-            });
-            if (!collision) {
-              chosen = candidate;
-              break;
-            }
+
+    ordered.forEach(function (item) {
+      const baseX = CLOUD_YEAR_X[item.peak] || 560;
+      let chosen = false;
+      for (let y = 0; y < yNudges.length && !chosen; y++) {
+        for (let n = 0; n < xNudges.length; n++) {
+          item.cy = clampCy(item, item.targetCy + yNudges[y]);
+          item.peakX = Math.max(70, Math.min(1030, baseX + xNudges[n]));
+          if (!collides(item, placed)) {
+            chosen = true;
+            break;
           }
         }
-        if (!chosen) {
-          item.cy = CLOUD_LABEL_SLOTS[placed.length % CLOUD_LABEL_SLOTS.length];
-          item.peakX = CLOUD_YEAR_X[item.peak] || 560;
-        } else {
-          slotUse[chosen.index] += 1;
+      }
+      if (!chosen) {
+        item.cy = clampCy(item, item.targetCy);
+        item.peakX = baseX;
+      }
+      placed.push(item);
+    });
+
+    for (let pass = 0; pass < 16; pass++) {
+      let moved = false;
+      for (let i = 0; i < ordered.length; i++) {
+        for (let j = i + 1; j < ordered.length; j++) {
+          const higher = ordered[i];
+          const lower = ordered[j];
+          if (!boxesOverlap(labelBox(higher), labelBox(lower))) continue;
+          const needed = labelBox(higher).bottom + 4 - labelBox(lower).top;
+          if (needed > 0) {
+            lower.cy = clampCy(lower, lower.cy + needed);
+            moved = true;
+          }
         }
-        item.cy = Math.max(item.maxR + 10, Math.min(CLOUD_BASE_Y - item.maxR - 12, item.cy));
-        placed.push(item);
+      }
+      if (!moved) break;
+    }
+
+    ordered.forEach(function (item) {
+      const others = ordered.filter(function (other) {
+        return other !== item;
       });
+      const currentCy = item.cy;
+      item.cy = clampCy(item, item.targetCy);
+      if (collides(item, others)) item.cy = currentCy;
+    });
+
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (let i = 0; i < ordered.length; i++) {
+        for (let j = i + 1; j < ordered.length; j++) {
+          const higher = ordered[i];
+          const lower = ordered[j];
+          if (!boxesOverlap(labelBox(higher), labelBox(lower))) continue;
+          const needed = labelBox(higher).bottom + 4 - labelBox(lower).top;
+          if (needed > 0) {
+            lower.cy = clampCy(lower, lower.cy + needed);
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+
     return items;
+  }
+
+  function frequencyY(total, minTotal, maxTotal) {
+    if (maxTotal <= minTotal) return (CLOUD_Y_TOP + CLOUD_Y_BOTTOM) / 2;
+    const share = (total - minTotal) / (maxTotal - minTotal);
+    return CLOUD_Y_BOTTOM - share * (CLOUD_Y_BOTTOM - CLOUD_Y_TOP);
   }
 
   function buildMorphingPodPath(item) {
@@ -577,7 +626,7 @@
       '<div class="luke-wordcloud__head">' +
       '<div><p class="luke-dash-kicker">Language Over Time</p>' +
       '<h2 id="wordcloud-title">Theme Arc: Fluid Word Timeline</h2>' +
-      '<p class="luke-analytics-note">Words sit near their peak usage along the 2021–2026 series timeline, with organic pods showing how each theme rises and tapers across the chapters. Click any word to spotlight its arc. Counts come from the full sermon notes after common words are removed.</p></div>' +
+      '<p class="luke-analytics-note">Words sit near their peak year along the 2021–2026 series timeline. Higher pods were used more often in the full sermon notes. Organic pods show how each theme rises and tapers across the chapters. Click any word to spotlight its arc.</p></div>' +
       '<div class="luke-wordcloud__filters" id="cloud-year-filters" role="group" aria-label="Filter word cloud by year">' +
       filters +
       "</div></div>" +
@@ -627,15 +676,27 @@
         );
       }).join("");
 
-      const guidesHtml = [0.22, 0.46, 0.7]
-        .map(function (ratio) {
-          const gy = Math.round(28 + ratio * (baseY - 48));
+      const maxTotal = items.reduce(function (highest, item) {
+        return Math.max(highest, item.total);
+      }, 1);
+      const minTotal = items.reduce(function (lowest, item) {
+        return Math.min(lowest, item.total);
+      }, maxTotal);
+      const midTotal = Math.round((minTotal + maxTotal) / 2);
+      const guidesHtml = [maxTotal, midTotal, minTotal]
+        .map(function (count) {
+          const gy = frequencyY(count, minTotal, maxTotal);
           return (
             '<line x1="48" y1="' +
             gy +
             '" x2="1055" y2="' +
             gy +
-            '" stroke="#dac2b6" stroke-opacity="0.28" stroke-dasharray="3 4" stroke-width="1" />'
+            '" stroke="#dac2b6" stroke-opacity="0.28" stroke-dasharray="3 4" stroke-width="1" />' +
+            '<text x="44" y="' +
+            (gy + 4) +
+            '" text-anchor="end" font-size="11" font-family="Fragment Mono, monospace" fill="#54433a">' +
+            count +
+            "</text>"
           );
         })
         .join("");
