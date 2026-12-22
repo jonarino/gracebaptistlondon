@@ -306,10 +306,435 @@
       '</section><section class="luke-dash-panel"><p class="luke-dash-kicker">Language</p><h2>Frequent Words in Main Points</h2>' +
       '<p class="luke-analytics-note">Heading-word counts are informal. They come from outline headings after common words are removed.</p>' +
       barList(topWords, "#6e5573") +
-      "</section></div>";
+      "</section></div>" +
+      renderWordCloudSection(data);
 
     const largeHeatmap = analyticsRoot.querySelector("[data-luke-heatmap-large]");
     if (largeHeatmap) renderHeatmap(largeHeatmap, data.heatmap, true);
+    bindWordCloud(data);
+  }
+
+  const CLOUD_YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
+  const CLOUD_YEAR_X = {
+    2021: 115,
+    2022: 295,
+    2023: 475,
+    2024: 655,
+    2025: 835,
+    2026: 1005,
+  };
+
+  function yearCount(item, year) {
+    const rows = asArray(item.byYear);
+    for (let i = 0; i < rows.length; i++) {
+      if (Number(rows[i].year) === Number(year)) return Number(rows[i].count) || 0;
+    }
+    return 0;
+  }
+
+  function formatChapterList(chapters) {
+    const nums = asArray(chapters)
+      .map(function (value) {
+        return Number(value);
+      })
+      .filter(function (value) {
+        return value > 0;
+      })
+      .sort(function (a, b) {
+        return a - b;
+      });
+    if (!nums.length) return "no chapter headings";
+    const ranges = [];
+    let start = nums[0];
+    let prev = nums[0];
+    for (let i = 1; i <= nums.length; i++) {
+      const current = nums[i];
+      if (current === prev + 1) {
+        prev = current;
+        continue;
+      }
+      ranges.push(start === prev ? String(start) : start + "–" + prev);
+      start = current;
+      prev = current;
+    }
+    return "Luke " + ranges.join(", ");
+  }
+
+  function yearChapterLabel(heatmap, year) {
+    const chapters = [];
+    asArray(heatmap).forEach(function (column) {
+      asArray(column.sermons).forEach(function (sermon) {
+        if (Number(sermon.year) === Number(year) && chapters.indexOf(Number(column.chapter)) === -1) {
+          chapters.push(Number(column.chapter));
+        }
+      });
+    });
+    chapters.sort(function (a, b) {
+      return a - b;
+    });
+    if (!chapters.length) return "";
+    if (chapters.length === 1) return "Lk " + chapters[0];
+    return "Lk " + chapters[0] + "–" + chapters[chapters.length - 1];
+  }
+
+  function wordFontSize(total) {
+    if (total >= 30) return 26;
+    if (total >= 22) return 21;
+    if (total >= 18) return 18;
+    return 15;
+  }
+
+  function layoutWordTimeline(timeline) {
+    const items = asArray(timeline).map(function (item) {
+      const byYear = {};
+      CLOUD_YEARS.forEach(function (year) {
+        byYear[year] = yearCount(item, year);
+      });
+      const usedYears = CLOUD_YEARS.filter(function (year) {
+        return byYear[year] > 0;
+      });
+      const firstYear = usedYears[0] || Number(item.peakYear) || 2021;
+      const lastYear = usedYears[usedYears.length - 1] || firstYear;
+      return {
+        word: item.word,
+        total: Number(item.count) || 0,
+        peak: Number(item.peakYear) || firstYear,
+        chapters: item.chapters,
+        byYear: byYear,
+        firstYear: firstYear,
+        lastYear: lastYear,
+      };
+    });
+
+    const peakGroups = {};
+    items.forEach(function (item) {
+      if (!peakGroups[item.peak]) peakGroups[item.peak] = [];
+      peakGroups[item.peak].push(item);
+    });
+    Object.keys(peakGroups).forEach(function (peak) {
+      peakGroups[peak].sort(function (a, b) {
+        return b.total - a.total;
+      });
+      peakGroups[peak].forEach(function (item, index) {
+        const slots = [64, 128, 192, 256];
+        const xNudges = [-46, 38, -18, 52];
+        item.peakX = (CLOUD_YEAR_X[item.peak] || 560) + (xNudges[index] || 0);
+        item.peakY = slots[Math.min(index, slots.length - 1)];
+        item.startX = Math.max(48, (CLOUD_YEAR_X[item.firstYear] || 115) - 48);
+        item.endX = Math.min(1055, (CLOUD_YEAR_X[item.lastYear] || 1005) + 48);
+        if (item.endX - item.startX < 90) {
+          item.startX = Math.max(48, item.peakX - 70);
+          item.endX = Math.min(1055, item.peakX + 70);
+        }
+        item.lift = Math.max(22, Math.min(96, 18 + item.total * 1.7));
+        item.fontSize = wordFontSize(item.total);
+      });
+    });
+
+    function labelBox(item) {
+      const width = Math.max(54, item.word.length * item.fontSize * 0.58);
+      return {
+        left: item.peakX - width / 2,
+        right: item.peakX + width / 2,
+        top: item.peakY - item.fontSize - 8,
+        bottom: item.peakY + 4,
+      };
+    }
+
+    function boxesOverlap(a, b) {
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }
+
+    const placed = [];
+    items
+      .slice()
+      .sort(function (a, b) {
+        return b.total - a.total;
+      })
+      .forEach(function (item) {
+        let guard = 0;
+        while (guard < 12) {
+          const box = labelBox(item);
+          const collision = placed.some(function (other) {
+            return boxesOverlap(box, labelBox(other));
+          });
+          if (!collision) break;
+          item.peakY += 22;
+          if (item.peakY > 292) {
+            item.peakY = 58;
+            item.peakX += item.peakX > 560 ? -28 : 28;
+          }
+          guard += 1;
+        }
+        placed.push(item);
+      });
+    return items;
+  }
+
+  function buildFluidWavePath(item, baseY) {
+    const startX = item.startX;
+    const endX = item.endX;
+    const peakX = item.peakX;
+    const peakY = item.peakY;
+    const lift = item.lift;
+    const startY = baseY - 10;
+    const endY = baseY - 12;
+    const leftSpan = Math.max(peakX - startX, 24);
+    const rightSpan = Math.max(endX - peakX, 24);
+    const archY = baseY - lift;
+    return [
+      "M " + startX + " " + startY,
+      "C " + (startX + leftSpan * 0.42) + " " + (startY - 16) + ", " + (peakX - leftSpan * 0.34) + " " + peakY + ", " + peakX + " " + peakY,
+      "C " + (peakX + rightSpan * 0.32) + " " + peakY + ", " + (endX - rightSpan * 0.4) + " " + (endY - 18) + ", " + endX + " " + endY,
+      "C " + (endX - rightSpan * 0.25) + " " + (endY + 6) + ", " + (peakX + rightSpan * 0.34) + " " + archY + ", " + peakX + " " + archY,
+      "C " + (peakX - leftSpan * 0.36) + " " + archY + ", " + (startX + leftSpan * 0.28) + " " + (startY + 6) + ", " + startX + " " + startY,
+      "Z",
+    ].join(" ");
+  }
+
+  function renderWordCloudSection(data) {
+    const timeline = asArray(data.wordTimeline);
+    if (!timeline.length) return "";
+    const filters = [
+      '<button type="button" class="luke-wordcloud__filter is-active" data-year="all">All Years</button>',
+    ]
+      .concat(
+        CLOUD_YEARS.map(function (year) {
+          return (
+            '<button type="button" class="luke-wordcloud__filter" data-year="' +
+            year +
+            '"><i style="background:' +
+            yearColor(year) +
+            '"></i>' +
+            year +
+            "</button>"
+          );
+        })
+      )
+      .join("");
+
+    return (
+      '<section class="luke-dash-section luke-wordcloud" aria-labelledby="wordcloud-title">' +
+      '<div class="luke-wordcloud__head">' +
+      '<div><p class="luke-dash-kicker">Language Over Time</p>' +
+      '<h2 id="wordcloud-title">Theme Arc: Fluid Word Timeline</h2>' +
+      '<p class="luke-analytics-note">Words sit near their peak usage along the 2021–2026 series timeline, with organic swells showing how each theme rises and tapers across the chapters. Click any word to spotlight its arc. Counts come from outline headings after common words are removed.</p></div>' +
+      '<div class="luke-wordcloud__filters" id="cloud-year-filters" role="group" aria-label="Filter word cloud by year">' +
+      filters +
+      "</div></div>" +
+      '<div class="luke-dash-panel luke-wordcloud__stage">' +
+      '<svg id="fluid-word-cloud" class="luke-wordcloud__svg" viewBox="0 0 1100 400" role="img" aria-label="Fluid timeline word cloud showing theme frequency and peak years from 2021 to 2026"></svg>' +
+      "</div>" +
+      '<div class="luke-dash-panel luke-wordcloud__inspector" id="word-inspector"></div>' +
+      "</section>"
+    );
+  }
+
+  function bindWordCloud(data) {
+    const svg = analyticsRoot.querySelector("#fluid-word-cloud");
+    const inspectorEl = analyticsRoot.querySelector("#word-inspector");
+    const filterRoot = analyticsRoot.querySelector("#cloud-year-filters");
+    if (!svg || !inspectorEl || !filterRoot) return;
+
+    const items = layoutWordTimeline(data.wordTimeline);
+    if (!items.length) return;
+
+    let activeCloudYear = "all";
+    let selectedWord = items[0].word;
+
+    function selectedItem() {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].word === selectedWord) return items[i];
+      }
+      return items[0];
+    }
+
+    function renderWordCloud() {
+      const baseY = 344;
+      const defsHtml = CLOUD_YEARS.map(function (year) {
+        return (
+          '<linearGradient id="wave-grad-' +
+          year +
+          '" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="' +
+          yearColor(year) +
+          '" stop-opacity="0.72" />' +
+          '<stop offset="100%" stop-color="' +
+          yearColor(year) +
+          '" stop-opacity="0.16" />' +
+          "</linearGradient>"
+        );
+      }).join("");
+
+      const guidesHtml = [90, 160, 230]
+        .map(function (gy) {
+          return (
+            '<line x1="48" y1="' +
+            gy +
+            '" x2="1055" y2="' +
+            gy +
+            '" stroke="#dac2b6" stroke-opacity="0.7" stroke-width="1" />'
+          );
+        })
+        .join("");
+
+      const axisHtml =
+        '<line x1="48" y1="' +
+        (baseY + 8) +
+        '" x2="1055" y2="' +
+        (baseY + 8) +
+        '" stroke="#dac2b6" stroke-width="1.5" />' +
+        CLOUD_YEARS.map(function (year) {
+          const x = CLOUD_YEAR_X[year];
+          return (
+            '<g transform="translate(' +
+            x +
+            ", " +
+            (baseY + 8) +
+            ')">' +
+            '<line x1="0" y1="0" x2="0" y2="6" stroke="#dac2b6" stroke-width="1.5" />' +
+            '<circle cx="-18" cy="21" r="4" fill="' +
+            yearColor(year) +
+            '" />' +
+            '<text x="-8" y="25" font-size="13" font-family="Fragment Mono, monospace" fill="#1c1c19">' +
+            year +
+            "</text>" +
+            '<text x="0" y="42" text-anchor="middle" font-size="11" font-family="Fragment Mono, monospace" fill="#54433a">' +
+            escapeHtml(yearChapterLabel(data.heatmap, year)) +
+            "</text></g>"
+          );
+        }).join("");
+
+      const sorted = items.slice().sort(function (a, b) {
+        if (a.word === selectedWord) return 1;
+        if (b.word === selectedWord) return -1;
+        return b.total - a.total;
+      });
+
+      const wavesHtml = sorted
+        .map(function (item) {
+          const isSelected = item.word === selectedWord;
+          const isDimmed = activeCloudYear !== "all" && item.byYear[Number(activeCloudYear)] === 0;
+          const fillOpacity = isDimmed ? 0.14 : isSelected ? 0.92 : 0.62;
+          const strokeOpacity = isDimmed ? 0.2 : isSelected ? 0.95 : 0.55;
+          const labelOpacity = isDimmed ? 0.35 : 1;
+          const fs = item.fontSize || wordFontSize(item.total);
+          return (
+            '<g data-word="' +
+            escapeHtml(item.word) +
+            '" class="luke-wordcloud__word" tabindex="0" role="button" aria-pressed="' +
+            (isSelected ? "true" : "false") +
+            '" aria-label="' +
+            escapeHtml(item.word + ", " + item.total + " uses, peaked in " + item.peak) +
+            '" style="opacity:' +
+            labelOpacity +
+            '">' +
+            '<path d="' +
+            buildFluidWavePath(item, baseY) +
+            '" fill="url(#wave-grad-' +
+            item.peak +
+            ')" fill-opacity="' +
+            fillOpacity +
+            '" stroke="' +
+            yearColor(item.peak) +
+            '" stroke-opacity="' +
+            strokeOpacity +
+            '" stroke-width="' +
+            (isSelected ? 2 : 1) +
+            '" />' +
+            '<text x="' +
+            item.peakX +
+            '" y="' +
+            (item.peakY - 10) +
+            '" text-anchor="middle" font-size="' +
+            fs +
+            '" font-weight="' +
+            (isSelected ? 700 : 600) +
+            '" font-family="Fraunces, Georgia, serif" fill="' +
+            (isSelected ? "#6c2f00" : "#1c1c19") +
+            '">' +
+            escapeHtml(item.word) +
+            "</text></g>"
+          );
+        })
+        .join("");
+
+      svg.innerHTML = "<defs>" + defsHtml + "</defs>" + guidesHtml + wavesHtml + axisHtml;
+
+      svg.querySelectorAll("g[data-word]").forEach(function (group) {
+        function selectWord() {
+          selectedWord = group.getAttribute("data-word");
+          renderWordCloud();
+          renderWordInspector();
+        }
+        group.addEventListener("click", selectWord);
+        group.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectWord();
+          }
+        });
+      });
+    }
+
+    function renderWordInspector() {
+      const item = selectedItem();
+      const maxYearCount = CLOUD_YEARS.reduce(function (highest, year) {
+        return Math.max(highest, item.byYear[year] || 0);
+      }, 1);
+      const barsHtml = CLOUD_YEARS.map(function (year) {
+        const val = item.byYear[year] || 0;
+        const pct = val > 0 ? Math.max(Math.round((val / maxYearCount) * 100), 14) : 0;
+        return (
+          '<div class="luke-wordcloud__bar">' +
+          '<span class="luke-wordcloud__bar-value">' +
+          val +
+          "</span>" +
+          '<div class="luke-wordcloud__bar-track"><div class="luke-wordcloud__bar-fill" style="height:' +
+          pct +
+          "%;background:" +
+          yearColor(year) +
+          '"></div></div>' +
+          '<span class="luke-wordcloud__bar-year">' +
+          String(year).slice(2) +
+          "</span></div>"
+        );
+      }).join("");
+
+      inspectorEl.innerHTML =
+        '<div class="luke-wordcloud__inspector-copy">' +
+        '<div class="luke-wordcloud__inspector-title">' +
+        '<i style="background:' +
+        yearColor(item.peak) +
+        '"></i>' +
+        "<strong>&ldquo;" +
+        escapeHtml(item.word) +
+        "&rdquo;</strong>" +
+        '<span class="luke-wordcloud__uses">' +
+        item.total +
+        " uses</span></div>" +
+        "<p>Peaked in <strong>" +
+        item.peak +
+        "</strong> • Appears in <span>" +
+        escapeHtml(formatChapterList(item.chapters)) +
+        "</span></p></div>" +
+        '<div class="luke-wordcloud__bars">' +
+        barsHtml +
+        "</div>";
+    }
+
+    filterRoot.querySelectorAll("button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        activeCloudYear = button.getAttribute("data-year");
+        filterRoot.querySelectorAll("button").forEach(function (other) {
+          other.classList.toggle("is-active", other.getAttribute("data-year") === activeCloudYear);
+        });
+        renderWordCloud();
+      });
+    });
+
+    renderWordCloud();
+    renderWordInspector();
   }
 
   function card(value, label) {

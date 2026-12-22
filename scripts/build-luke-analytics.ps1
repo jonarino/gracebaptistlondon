@@ -233,6 +233,8 @@ foreach ($book in $bookDefs) {
 $writerCounts = @{}
 foreach ($writer in $writerDefs) { $writerCounts[$writer.name] = 0 }
 $headingWordCounts = @{}
+$headingWordYearCounts = @{}
+$headingWordChapterSets = @{}
 $yearCounts = @{}
 $titleGroups = @{}
 $heatmap = @()
@@ -360,6 +362,14 @@ foreach ($sermon in $sermons) {
         if ($stopWords.Contains($token)) { continue }
         if (-not $headingWordCounts.ContainsKey($token)) { $headingWordCounts[$token] = 0 }
         $headingWordCounts[$token]++
+        if (-not $headingWordYearCounts.ContainsKey($token)) {
+          $headingWordYearCounts[$token] = @{}
+          $headingWordChapterSets[$token] = @{}
+        }
+        $yearKey = [string]$year
+        if (-not $headingWordYearCounts[$token].ContainsKey($yearKey)) { $headingWordYearCounts[$token][$yearKey] = 0 }
+        $headingWordYearCounts[$token][$yearKey]++
+        $headingWordChapterSets[$token][[int]$sermon.chapter] = $true
       }
     }
   }
@@ -388,6 +398,38 @@ $headingSorted = @($headingWordCounts.GetEnumerator() | Sort-Object Value -Desce
 $headingLimit = [Math]::Min(40, $headingSorted.Count)
 for ($i = 0; $i -lt $headingLimit; $i++) {
   $headingWords.Add([pscustomobject]@{ word = $headingSorted[$i].Key; count = $headingSorted[$i].Value })
+}
+
+$wordTimeline = New-Object System.Collections.Generic.List[object]
+$timelineLimit = [Math]::Min(12, $headingWords.Count)
+for ($i = 0; $i -lt $timelineLimit; $i++) {
+  $word = [string]$headingWords[$i].word
+  $byYear = New-Object System.Collections.Generic.List[object]
+  $peakYear = 2021
+  $peakCount = -1
+  foreach ($timelineYear in 2021..2026) {
+    $yearCount = 0
+    $timelineYearKey = [string]$timelineYear
+    if ($headingWordYearCounts.ContainsKey($word) -and $headingWordYearCounts[$word].ContainsKey($timelineYearKey)) {
+      $yearCount = [int]$headingWordYearCounts[$word][$timelineYearKey]
+    }
+    $byYear.Add([pscustomobject]@{ year = [int]$timelineYear; count = $yearCount })
+    if ($yearCount -gt $peakCount) {
+      $peakCount = $yearCount
+      $peakYear = [int]$timelineYear
+    }
+  }
+  $chapters = @()
+  if ($headingWordChapterSets.ContainsKey($word)) {
+    $chapters = @($headingWordChapterSets[$word].Keys | ForEach-Object { [int]$_ } | Sort-Object)
+  }
+  $wordTimeline.Add([pscustomobject]@{
+    word = $word
+    count = [int]$headingWords[$i].count
+    peakYear = $peakYear
+    chapters = @($chapters)
+    byYear = $byYear.ToArray()
+  })
 }
 
 $sermonsByYear = New-Object System.Collections.Generic.List[object]
@@ -447,6 +489,7 @@ $analytics = [pscustomobject]@{
   writers = $writers.ToArray()
   guestWeeks = $guestWeeks.ToArray()
   headingWords = $headingWords.ToArray()
+  wordTimeline = $wordTimeline.ToArray()
   questionTitles = $questionTitles.ToArray()
   longestNotes = @($longestNotes)
   shortestNotes = @($shortestNotes)

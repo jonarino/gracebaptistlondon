@@ -1,5 +1,5 @@
 {
-    "generated":  "2026-12-19",
+    "generated":  "2026-12-22",
     "note":  "Counts are per preached week. Weeks that reused notes are included. Scripture and writer counts are approximate because the notes use mixed abbreviations and informal citations.",
     "overview":  {
                      "sermonCount":  214,
@@ -3324,6 +3324,430 @@
                          {
                              "word":  "blessing",
                              "count":  7
+                         }
+                     ],
+    "wordTimeline":  [
+                         {
+                             "word":  "prayer",
+                             "count":  34,
+                             "peakYear":  2024,
+                             "chapters":  [
+                                              11,
+                                              18,
+                                              22
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  15
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  7
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  12
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "indictment",
+                             "count":  30,
+                             "peakYear":  2024,
+                             "chapters":  [
+                                              11
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  30
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "full",
+                             "count":  26,
+                             "peakYear":  2025,
+                             "chapters":  [
+                                              18
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  26
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "religious",
+                             "count":  23,
+                             "peakYear":  2025,
+                             "chapters":  [
+                                              16,
+                                              21
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  16
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  7
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "yourself",
+                             "count":  20,
+                             "peakYear":  2025,
+                             "chapters":  [
+                                              18
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  20
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "question",
+                             "count":  20,
+                             "peakYear":  2025,
+                             "chapters":  [
+                                              7,
+                                              13,
+                                              18,
+                                              20
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  2
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  8
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  10
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "deliverance",
+                             "count":  19,
+                             "peakYear":  2022,
+                             "chapters":  [
+                                              1,
+                                              4,
+                                              11,
+                                              12
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  2
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  12
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  5
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "dinner",
+                             "count":  18,
+                             "peakYear":  2024,
+                             "chapters":  [
+                                              11
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  18
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "faith",
+                             "count":  16,
+                             "peakYear":  2023,
+                             "chapters":  [
+                                              8,
+                                              9
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  16
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "crisis",
+                             "count":  16,
+                             "peakYear":  2024,
+                             "chapters":  [
+                                              12
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  16
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "providence",
+                             "count":  14,
+                             "peakYear":  2022,
+                             "chapters":  [
+                                              5,
+                                              11
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  13
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  1
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  0
+                                            }
+                                        ]
+                         },
+                         {
+                             "word":  "power",
+                             "count":  14,
+                             "peakYear":  2022,
+                             "chapters":  [
+                                              4,
+                                              6,
+                                              10,
+                                              24
+                                          ],
+                             "byYear":  [
+                                            {
+                                                "year":  2021,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2022,
+                                                "count":  11
+                                            },
+                                            {
+                                                "year":  2023,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2024,
+                                                "count":  2
+                                            },
+                                            {
+                                                "year":  2025,
+                                                "count":  0
+                                            },
+                                            {
+                                                "year":  2026,
+                                                "count":  1
+                                            }
+                                        ]
                          }
                      ],
     "questionTitles":  [
