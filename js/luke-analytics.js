@@ -603,23 +603,6 @@
   function renderWordCloudSection(data) {
     const timeline = asArray(data.wordTimeline);
     if (!timeline.length) return "";
-    const filters = [
-      '<button type="button" class="luke-wordcloud__filter is-active" data-year="all">All Years</button>',
-    ]
-      .concat(
-        CLOUD_YEARS.map(function (year) {
-          return (
-            '<button type="button" class="luke-wordcloud__filter" data-year="' +
-            year +
-            '"><i style="background:' +
-            yearColor(year) +
-            '"></i>' +
-            year +
-            "</button>"
-          );
-        })
-      )
-      .join("");
 
     return (
       '<section class="luke-dash-section luke-wordcloud" aria-labelledby="wordcloud-title">' +
@@ -627,9 +610,7 @@
       '<div><p class="luke-dash-kicker">Language Over Time</p>' +
       '<h2 id="wordcloud-title">Theme Arc: Fluid Word Timeline</h2>' +
       '<p class="luke-analytics-note">Words sit near their peak year along the 2021–2026 series timeline. Higher pods were used more often in the full sermon notes. Organic pods show how each theme rises and tapers across the chapters. Click any word to spotlight its arc.</p></div>' +
-      '<div class="luke-wordcloud__filters" id="cloud-year-filters" role="group" aria-label="Filter word cloud by year">' +
-      filters +
-      "</div></div>" +
+      "</div>" +
       '<div class="luke-dash-panel luke-wordcloud__stage">' +
       '<svg id="fluid-word-cloud" class="luke-wordcloud__svg" viewBox="0 0 1100 ' +
       CLOUD_VIEW_HEIGHT +
@@ -643,13 +624,11 @@
   function bindWordCloud(data) {
     const svg = analyticsRoot.querySelector("#fluid-word-cloud");
     const inspectorEl = analyticsRoot.querySelector("#word-inspector");
-    const filterRoot = analyticsRoot.querySelector("#cloud-year-filters");
-    if (!svg || !inspectorEl || !filterRoot) return;
+    if (!svg || !inspectorEl) return;
 
     const items = layoutWordTimeline(data.wordTimeline);
     if (!items.length) return;
 
-    let activeCloudYear = "all";
     let selectedWord = items[0].word;
 
     function selectedItem() {
@@ -737,10 +716,8 @@
       const podsHtml = sorted
         .map(function (item) {
           const isSelected = item.word === selectedWord;
-          const isDimmed = activeCloudYear !== "all" && item.byYear[Number(activeCloudYear)] === 0;
-          const fillOpacity = isDimmed ? 0.16 : isSelected ? 0.95 : 0.72;
-          const strokeOpacity = isDimmed ? 0.2 : isSelected ? 0.95 : 0.45;
-          const labelOpacity = isDimmed ? 0.35 : 1;
+          const fillOpacity = isSelected ? 0.95 : 0.72;
+          const strokeOpacity = isSelected ? 0.95 : 0.45;
           const fs = item.fontSize || wordFontSize(item.total, item.total);
           return (
             '<g data-word="' +
@@ -749,8 +726,6 @@
             (isSelected ? "true" : "false") +
             '" aria-label="' +
             escapeHtml(item.word + ", " + item.total + " uses, peaked in " + item.peak) +
-            '" style="opacity:' +
-            labelOpacity +
             '">' +
             '<path d="' +
             buildMorphingPodPath(item) +
@@ -845,16 +820,6 @@
         barsHtml +
         "</div>";
     }
-
-    filterRoot.querySelectorAll("button").forEach(function (button) {
-      button.addEventListener("click", function () {
-        activeCloudYear = button.getAttribute("data-year");
-        filterRoot.querySelectorAll("button").forEach(function (other) {
-          other.classList.toggle("is-active", other.getAttribute("data-year") === activeCloudYear);
-        });
-        renderWordCloud();
-      });
-    });
 
     renderWordCloud();
     renderWordInspector();

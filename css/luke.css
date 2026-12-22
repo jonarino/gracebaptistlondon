@@ -901,49 +901,7 @@
 }
 
 .luke-wordcloud__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1rem;
-}
-
-.luke-wordcloud__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  flex-shrink: 0;
-}
-
-.luke-wordcloud__filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border: 1px solid var(--luke-outline-variant);
-  background: var(--luke-surface-low);
-  color: var(--luke-on-surface);
-  border-radius: 999px;
-  padding: 0.28rem 0.7rem;
-  font-family: "Fragment Mono", monospace;
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-
-.luke-wordcloud__filter[data-year="all"] {
-  font-family: "Proza Libre", sans-serif;
-  font-size: 0.82rem;
-}
-
-.luke-wordcloud__filter i {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.luke-wordcloud__filter.is-active {
-  background: var(--luke-primary);
-  border-color: var(--luke-primary);
-  color: var(--luke-on-primary);
+  display: block;
 }
 
 .luke-wordcloud__stage {
