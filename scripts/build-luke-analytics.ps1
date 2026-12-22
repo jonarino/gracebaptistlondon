@@ -211,6 +211,29 @@ $skipHeadings = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
   "introduction","conclusion","transition","scripture reading","call to worship","outline","illustration"
 ), [StringComparer]::OrdinalIgnoreCase)
 
+$cloudStopWords = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
+  "a","an","the","and","or","but","if","of","to","in","on","for","from","with","by","at","as","is","are","was","were","be","been","being","it","its","this","that","these","those","he","she","they","we","you","i","his","her","their","our","your","my","me","him","them","us","who","whom","which","what","when","where","why","how","not","no","yes","do","does","did","done","have","has","had","will","would","can","could","shall","should","may","might","must","than","then","so","too","very","just","also","into","over","after","before","about","up","out","off","down","again","further","once","here","there","all","any","both","each","few","more","most","other","some","such","only","own","same","now","part","week","jesus","christ","luke","john","lord","god","gods",
+  "because","through","even","still","never","another","much","every","always","without","while","until","upon","around","cannot","between","against","under","often","really","well","ever","dont","doesnt","didnt","isnt","wasnt","arent","werent","havent","hasnt","hadnt","wont","wouldnt","cant","couldnt","shouldnt","that's","there's",
+  "people","things","thing","something","nothing","someone","anyone","everyone","like","come","came","comes","coming","know","knew","known","said","says","say","make","made","take","took","taken","give","given","gives","used","using","look","looking","looked","going","went","gone","want","wants","wanted","told","tell","heard","hear","find","found","call","called","bring","brought","become","became","means","meant","point","place","first","last","many","great","good","right","little","away","back","present","years","year","times","time","today","others","himself","herself","themselves","person","ones","whole","different","need","needs","needed","think","thought","see","seen","saw","get","got","getting","let","lets","put","puts","keep","kept","seem","seems","seemed","words",
+  "introduction","conclusion","transition","outline","illustration","scripture"
+), [StringComparer]::OrdinalIgnoreCase)
+
+foreach ($book in $bookDefs) {
+  foreach ($token in (($book.name + " " + ($book.aliases -join " ")) -split "[^A-Za-z]+")) {
+    $bookToken = $token.ToLowerInvariant()
+    if ($bookToken.Length -lt 4) { continue }
+    if (@("peter","james","john","luke","job") -contains $bookToken) { continue }
+    [void]$cloudStopWords.Add($bookToken)
+  }
+}
+foreach ($writer in $writerDefs) {
+  $writerTokens = @($writer.name -split "[^A-Za-z]+" | Where-Object { $_ })
+  if ($writerTokens.Count -gt 0) {
+    $surname = $writerTokens[-1].ToLowerInvariant()
+    if ($surname.Length -ge 4) { [void]$cloudStopWords.Add($surname) }
+  }
+}
+
 $series = Read-Utf8 (Join-Path $root "data\luke-series.json") | ConvertFrom-Json
 $sermons = @($series.sermons)
 $reused = @{}
@@ -235,6 +258,9 @@ foreach ($writer in $writerDefs) { $writerCounts[$writer.name] = 0 }
 $headingWordCounts = @{}
 $headingWordYearCounts = @{}
 $headingWordChapterSets = @{}
+$noteWordCounts = @{}
+$noteWordYearCounts = @{}
+$noteWordChapterSets = @{}
 $yearCounts = @{}
 $titleGroups = @{}
 $heatmap = @()
@@ -344,6 +370,22 @@ foreach ($sermon in $sermons) {
       }
       if ($found) { $writerCounts[$writer.name]++ }
     }
+
+    foreach ($word in ($plain -split '\s+')) {
+      $token = ($word -replace '[^A-Za-z]', '').ToLowerInvariant()
+      if ($token.Length -lt 4) { continue }
+      if ($cloudStopWords.Contains($token)) { continue }
+      if (-not $noteWordCounts.ContainsKey($token)) { $noteWordCounts[$token] = 0 }
+      $noteWordCounts[$token]++
+      if (-not $noteWordYearCounts.ContainsKey($token)) {
+        $noteWordYearCounts[$token] = @{}
+        $noteWordChapterSets[$token] = @{}
+      }
+      $yearKey = [string]$year
+      if (-not $noteWordYearCounts[$token].ContainsKey($yearKey)) { $noteWordYearCounts[$token][$yearKey] = 0 }
+      $noteWordYearCounts[$token][$yearKey]++
+      $noteWordChapterSets[$token][[int]$sermon.chapter] = $true
+    }
   }
 
   if ($htmlNotes) {
@@ -400,18 +442,24 @@ for ($i = 0; $i -lt $headingLimit; $i++) {
   $headingWords.Add([pscustomobject]@{ word = $headingSorted[$i].Key; count = $headingSorted[$i].Value })
 }
 
-$wordTimeline = New-Object System.Collections.Generic.List[object]
-$timelineLimit = [Math]::Min(12, $headingWords.Count)
+$noteWords = New-Object System.Collections.Generic.List[object]
+$noteSorted = @($noteWordCounts.GetEnumerator() | Sort-Object Value -Descending)
+$timelineLimit = [Math]::Min(12, $noteSorted.Count)
 for ($i = 0; $i -lt $timelineLimit; $i++) {
-  $word = [string]$headingWords[$i].word
+  $noteWords.Add([pscustomobject]@{ word = $noteSorted[$i].Key; count = $noteSorted[$i].Value })
+}
+
+$wordTimeline = New-Object System.Collections.Generic.List[object]
+for ($i = 0; $i -lt $noteWords.Count; $i++) {
+  $word = [string]$noteWords[$i].word
   $byYear = New-Object System.Collections.Generic.List[object]
   $peakYear = 2021
   $peakCount = -1
   foreach ($timelineYear in 2021..2026) {
     $yearCount = 0
     $timelineYearKey = [string]$timelineYear
-    if ($headingWordYearCounts.ContainsKey($word) -and $headingWordYearCounts[$word].ContainsKey($timelineYearKey)) {
-      $yearCount = [int]$headingWordYearCounts[$word][$timelineYearKey]
+    if ($noteWordYearCounts.ContainsKey($word) -and $noteWordYearCounts[$word].ContainsKey($timelineYearKey)) {
+      $yearCount = [int]$noteWordYearCounts[$word][$timelineYearKey]
     }
     $byYear.Add([pscustomobject]@{ year = [int]$timelineYear; count = $yearCount })
     if ($yearCount -gt $peakCount) {
@@ -420,12 +468,12 @@ for ($i = 0; $i -lt $timelineLimit; $i++) {
     }
   }
   $chapters = @()
-  if ($headingWordChapterSets.ContainsKey($word)) {
-    $chapters = @($headingWordChapterSets[$word].Keys | ForEach-Object { [int]$_ } | Sort-Object)
+  if ($noteWordChapterSets.ContainsKey($word)) {
+    $chapters = @($noteWordChapterSets[$word].Keys | ForEach-Object { [int]$_ } | Sort-Object)
   }
   $wordTimeline.Add([pscustomobject]@{
     word = $word
-    count = [int]$headingWords[$i].count
+    count = [int]$noteWords[$i].count
     peakYear = $peakYear
     chapters = @($chapters)
     byYear = $byYear.ToArray()

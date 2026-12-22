@@ -377,10 +377,12 @@
     return "Lk " + chapters[0] + "–" + chapters[chapters.length - 1];
   }
 
-  function wordFontSize(total) {
-    if (total >= 30) return 26;
-    if (total >= 22) return 21;
-    if (total >= 18) return 18;
+  function wordFontSize(total, maxTotal) {
+    const max = maxTotal || total || 1;
+    const ratio = total / max;
+    if (ratio >= 0.9) return 26;
+    if (ratio >= 0.72) return 21;
+    if (ratio >= 0.55) return 18;
     return 15;
   }
 
@@ -406,6 +408,9 @@
       };
     });
 
+    const maxTotal = items.reduce(function (highest, item) {
+      return Math.max(highest, item.total);
+    }, 1);
     const peakGroups = {};
     items.forEach(function (item) {
       if (!peakGroups[item.peak]) peakGroups[item.peak] = [];
@@ -426,8 +431,8 @@
           item.startX = Math.max(48, item.peakX - 70);
           item.endX = Math.min(1055, item.peakX + 70);
         }
-        item.lift = Math.max(22, Math.min(96, 18 + item.total * 1.7));
-        item.fontSize = wordFontSize(item.total);
+        item.lift = Math.max(22, Math.min(96, 22 + (item.total / maxTotal) * 74));
+        item.fontSize = wordFontSize(item.total, maxTotal);
       });
     });
 
@@ -518,7 +523,7 @@
       '<div class="luke-wordcloud__head">' +
       '<div><p class="luke-dash-kicker">Language Over Time</p>' +
       '<h2 id="wordcloud-title">Theme Arc: Fluid Word Timeline</h2>' +
-      '<p class="luke-analytics-note">Words sit near their peak usage along the 2021–2026 series timeline, with organic swells showing how each theme rises and tapers across the chapters. Click any word to spotlight its arc. Counts come from outline headings after common words are removed.</p></div>' +
+      '<p class="luke-analytics-note">Words sit near their peak usage along the 2021–2026 series timeline, with organic swells showing how each theme rises and tapers across the chapters. Click any word to spotlight its arc. Counts come from the full sermon notes after common words are removed.</p></div>' +
       '<div class="luke-wordcloud__filters" id="cloud-year-filters" role="group" aria-label="Filter word cloud by year">' +
       filters +
       "</div></div>" +
@@ -618,7 +623,7 @@
           const fillOpacity = isDimmed ? 0.14 : isSelected ? 0.92 : 0.62;
           const strokeOpacity = isDimmed ? 0.2 : isSelected ? 0.95 : 0.55;
           const labelOpacity = isDimmed ? 0.35 : 1;
-          const fs = item.fontSize || wordFontSize(item.total);
+          const fs = item.fontSize || wordFontSize(item.total, item.total);
           return (
             '<g data-word="' +
             escapeHtml(item.word) +
